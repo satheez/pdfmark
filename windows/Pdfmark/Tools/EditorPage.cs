@@ -384,7 +384,7 @@ public sealed class EditorPage : SinglePdfTool
     void Update() => SaveButton.IsEnabled = Entry != null && (items.Count > 0 || values.Count > 0);
 
     /// <summary>A transparent PNG of a line of text, for scripts the PDF's built-in Helvetica can't show.</summary>
-    static byte[] TextPicture(string text, double height, Color color)
+    internal static byte[] TextPicture(string text, double height, Color color)
     {
         var tb = new TextBlock { Text = text, FontSize = height / 1.15 * 4, Foreground = new SolidColorBrush(color), FontFamily = new FontFamily("Nirmala UI, Segoe UI") };
         tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));

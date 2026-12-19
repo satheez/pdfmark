@@ -98,3 +98,73 @@ jobs:
           path: ${{ runner.temp }}/mac-self-test/self-test.log
           retention-days: 14
           if-no-files-found: ignore
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: choco install nasm -y --no-progress
+      - name: Put NASM on the path
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "C:\Program Files\NASM"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test and build
+        shell: pwsh
+        run: ./windows/build.ps1 -Zip
+
+      - name: Self-test
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "windows-self-test"
+          $p = Start-Process windows/out/x64/Pdfmark.exe -ArgumentList "--self-test", "`"$dir`"" -PassThru -Wait
+          Get-Content (Join-Path $dir "self-test.log") -Encoding utf8 -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+
+      # The machine's screen is 1024 × 768, too small for the window the screenshots show.
+      - name: Use a bigger screen for the screenshots
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: Render screenshots
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "windows-screenshots"
+          $p = Start-Process windows/out/x64/Pdfmark.exe -ArgumentList "--screenshots", "`"$dir`"" -PassThru -Wait
+          $log = Join-Path $dir "screenshots.log"
+          Get-Content $log -Encoding utf8 -ErrorAction SilentlyContinue
+          Get-ChildItem $dir -Filter *.png | Format-Table Name, Length
+          if ($p.ExitCode -ne 0 -or -not (Select-String -Path $log -Pattern "^Done" -Quiet)) { throw "Screenshots failed" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdfmark-windows-screenshots
+          path: |
+            ${{ runner.temp }}/windows-screenshots/*.png
+            ${{ runner.temp }}/windows-screenshots/*.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfmark-windows
+          path: dist/*.zip
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdfmark-windows-self-test
+          path: ${{ runner.temp }}/windows-self-test/self-test.log
+          retention-days: 14
+          if-no-files-found: ignore
