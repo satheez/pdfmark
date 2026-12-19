@@ -1,0 +1,139 @@
+name: Release
+
+# Two ways to start it:
+# - On GitHub: Actions > Release > Run workflow. It releases the version in mac/Resources/Info.plist
+#   and makes the tag for you.
+# - Or push a tag such as v0.1.0.
+# Either way Cargo.toml, mac/Resources/Info.plist, windows/Directory.Build.props and CHANGELOG.md must already have
+# that version. See "Making a release" in CONTRIBUTING.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag, both apps and the changelog agree
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          P=$(python3 -c "import plistlib; print(plistlib.load(open('mac/Resources/Info.plist','rb'))['CFBundleShortVersionString'])")
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            V="$P"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$V" > /dev/null 2>&1; then
+              echo "::error::v$V is already released. Put a new version in Cargo.toml, mac/Resources/Info.plist, windows/Directory.Build.props and CHANGELOG.md first."
+              exit 1
+            fi
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          [ "$V" = "$P" ] || { echo "::error::The tag is $V, but mac/Resources/Info.plist says $P"; exit 1; }
+          W=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)
+          [ "$V" = "$W" ] || { echo "::error::The version is $V, but windows/Directory.Build.props says $W"; exit 1; }
+          C=$(sed -n '/\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          [ "$V" = "$C" ] || { echo "::error::The version is $V, but Cargo.toml says $C"; exit 1; }
+          grep -q "^## $V" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $V"; exit 1; }
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
+  mac:
+    needs: version
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install nasm
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Version
+        run: echo "V=${TAG#v}" >> "$GITHUB_ENV"
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+
+      - name: Test, and build for Apple silicon and Intel
+        env:
+          PDFMARK_UNIVERSAL: "1"
+        run: |
+          bash mac/build.sh --zip
+          lipo -archs mac/build/Pdfmark.app/Contents/MacOS/Pdfmark
+          codesign --verify --deep --strict mac/build/Pdfmark.app
+          cd dist && shasum -a 256 "Pdfmark-$V-mac.zip" > "Pdfmark-$V-mac.zip.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/*
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: choco install nasm -y --no-progress
+      - name: Put NASM on the path
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "C:\Program Files\NASM"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test and build
+        shell: pwsh
+        run: |
+          ./windows/build.ps1 -Zip
+          $V = "${{ needs.version.outputs.tag }}".TrimStart("v")
+          $zip = "dist/Pdfmark-$V-windows-x64.zip"
+          if (-not (Test-Path $zip)) { throw "The tag is $V, but windows/Directory.Build.props has another version." }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  Pdfmark-$V-windows-x64.zip" | Out-File -Encoding ascii "$zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  publish:
+    needs: [version, mac, windows]
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes
+        run: |
+          V="${TAG#v}"
+          awk -v v="$V" 'index($0, "## " v) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md > notes.md
+          cat >> notes.md <<NOTES
+
+          ### Install
+
+          **Mac** (macOS 14 or later): download **Pdfmark-$V-mac.zip**, open it, and drag Pdfmark into Applications. The first time, right-click it and choose **Open**, or go to **System Settings > Privacy & Security** and click **Open Anyway**, because Pdfmark isn't registered with Apple's paid developer program.
+
+          **Windows** (10 or 11, 64-bit): download **Pdfmark-$V-windows-x64.zip**, unzip it and open **Pdfmark.exe**. If Windows says it protected your PC, click **More info**, then **Run anyway**. For HEIC photos, install HEIF Image Extensions and HEVC Video Extensions from the Microsoft Store.
+
+          The checksums are in the .sha256 files below.
+          NOTES
+          cat notes.md
+      - name: Publish as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A draft, so you can read it over before anyone sees it. Click Publish on GitHub when it looks right.
+        run: |
+          V="${TAG#v}"
+          ls -l dist
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            # From the Run workflow button the tag doesn't exist yet: it's made on the commit that was built
+            gh release create "$TAG" dist/* --draft --target "$GITHUB_SHA" --title "Pdfmark $V" --notes-file notes.md
+          fi

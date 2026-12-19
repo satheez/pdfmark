@@ -1,0 +1,43 @@
+name: Update screenshots
+
+# Run by hand after a successful build: copies the README pictures that the build made on the Mac
+# and Windows machines into docs/images and commits them.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Build run to take the pictures from (empty: the newest successful build on main)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "Using build run $RUN"
+          mkdir -p shots docs/images
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n pdfmark-mac-screenshots -D shots/mac
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n pdfmark-windows-screenshots -D shots/windows
+          find shots -name '*.png' -exec cp {} docs/images/ \;
+          ls -l docs/images
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add docs/images
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "Update screenshots"
+          git push
