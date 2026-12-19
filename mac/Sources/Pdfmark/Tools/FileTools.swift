@@ -10,7 +10,7 @@ struct MergeTool: View {
 
     var body: some View {
         ToolPage(tool: "merge", saveTitle: model.t("merge.save"), canSave: !list.entries.isEmpty, save: save) {
-            FileListView(list: list, pdf: true, images: true, showRanges: true, hint: model.t("merge.hint"))
+            FileListView(tool: "merge", list: list, pdf: true, images: true, showRanges: true, hint: model.t("merge.hint"))
         } side: {
             OptionGroup(title: model.t("merge.pages")) {
                 Text(model.t("merge.total", ["count": "\(totalPages)"])).font(.title3.weight(.semibold))
@@ -118,7 +118,7 @@ struct ImagesTool: View {
 
     var body: some View {
         ToolPage(tool: "imagesToPdf", saveTitle: model.t("images.save"), canSave: !list.entries.isEmpty, save: save) {
-            FileListView(list: list, pdf: false, images: true, hint: model.t("images.hint"))
+            FileListView(tool: "imagesToPdf", list: list, pdf: false, images: true, hint: model.t("images.hint"))
         } side: {
             ImageLayoutOptions(layout: $layout)
         }
@@ -153,7 +153,7 @@ struct CompressTool: View {
 
     var body: some View {
         ToolPage(tool: "compress", saveTitle: model.t("compress.save"), canSave: !list.entries.isEmpty, save: save) {
-            FileListView(list: list, pdf: true, images: false)
+            FileListView(tool: "compress", list: list, pdf: true, images: false)
         } side: {
             OptionGroup(title: model.t("compress.level")) {
                 VStack(spacing: 8) {

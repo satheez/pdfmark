@@ -144,7 +144,7 @@ final class FileList: ObservableObject {
 /// The list of files, reorderable by dragging, with a row of buttons to add and clear.
 struct FileListView: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.toolID) private var toolID
+    let tool: String
     @ObservedObject var list: FileList
     var pdf = true
     var images = false
@@ -187,7 +187,7 @@ struct FileListView: View {
     /// Takes files handed over from the home screen or dropped on the window.
     private func take() {
         let urls = model.incoming
-        guard !urls.isEmpty, model.isShowing(tool: toolID) else { return }
+        guard !urls.isEmpty, model.isShowing(tool: tool) else { return }
         model.incoming = []
         Task { await list.add(urls, model: model, pdf: pdf, images: images) }
     }
@@ -300,7 +300,7 @@ final class SinglePdf: ObservableObject {
 /// The start of a single-file tool: a big Choose button, and the hand-over from the home screen.
 struct SinglePdfGate<Content: View>: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.toolID) private var toolID
+    let tool: String
     @ObservedObject var single: SinglePdf
     @ViewBuilder let content: (FileEntry) -> Content
 
@@ -321,7 +321,7 @@ struct SinglePdfGate<Content: View>: View {
 
     private func take() {
         let urls = model.incoming.filter(model.files.isPdf)
-        guard !urls.isEmpty, model.isShowing(tool: toolID) else { return }
+        guard !urls.isEmpty, model.isShowing(tool: tool) else { return }
         model.incoming = []
         Task { await single.load(urls, model: model) }
     }

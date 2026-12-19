@@ -107,7 +107,7 @@ struct OrganiseTool: View {
 
     var body: some View {
         ToolPage(tool: "organise", saveTitle: model.t("organise.save"), canSave: !org.pages.isEmpty, save: save) {
-            SinglePdfGate(single: single) { _ in
+            SinglePdfGate(tool: "organise", single: single) { _ in
                 VStack(alignment: .leading, spacing: 8) {
                     actions
                     grid

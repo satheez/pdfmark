@@ -13,7 +13,7 @@ struct SplitTool: View {
 
     var body: some View {
         ToolPage(tool: "split", saveTitle: model.t("split.save"), canSave: preview != nil, save: save) {
-            SinglePdfGate(single: single) { entry in
+            SinglePdfGate(tool: "split", single: single) { entry in
                 PageStrip(entry: entry, highlight: highlighted(entry))
             }
         } side: {
@@ -124,7 +124,7 @@ struct ToImagesTool: View {
 
     var body: some View {
         ToolPage(tool: "pdfToImages", saveTitle: model.t("toImages.save"), canSave: valid, save: save) {
-            SinglePdfGate(single: single) { entry in
+            SinglePdfGate(tool: "pdfToImages", single: single) { entry in
                 PageStrip(entry: entry, highlight: Set(PageRanges.pages(pages, count: entry.pages)))
             }
         } side: {
@@ -189,7 +189,7 @@ struct ProtectTool: View {
 
     var body: some View {
         ToolPage(tool: "protect", saveTitle: model.t(locked ? "protect.saveUnlocked" : "protect.save"), canSave: canSave, save: save) {
-            SinglePdfGate(single: single) { entry in
+            SinglePdfGate(tool: "protect", single: single) { entry in
                 PageStrip(entry: entry)
             }
         } side: {

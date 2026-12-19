@@ -156,7 +156,7 @@ struct PageEditorTool: View {
 
     var body: some View {
         ToolPage(tool: tool, saveTitle: model.t(mode == .sign ? "sign.save" : "fill.save"), canSave: canSave, save: save) {
-            SinglePdfGate(single: single) { _ in
+            SinglePdfGate(tool: tool, single: single) { _ in
                 VStack(spacing: 8) {
                     pager
                     PageCanvas(editor: editor)
