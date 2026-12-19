@@ -14,7 +14,7 @@ struct ContentView: View {
                 switch model.screen {
                 case .home: HomeView(dropping: dropping)
                 case .viewer(let url): ViewerView(url: url).id(url)
-                case .tool(let id): ToolView(id: id).id(id)
+                case .tool(let id): ToolView(id: id).id(id).environment(\.toolID, id)
                 }
             }
             .padding(14)
@@ -188,5 +188,17 @@ enum ToolIcon {
         let h = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         guard h.count == 6, let v = Int(h, radix: 16) else { return Brand.pink }
         return Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}
+
+/// The tool whose page a view is on, so a page that is leaving doesn't take the files meant for the next one.
+private struct ToolIDKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    var toolID: String? {
+        get { self[ToolIDKey.self] }
+        set { self[ToolIDKey.self] = newValue }
     }
 }

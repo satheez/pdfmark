@@ -86,13 +86,19 @@ final class AppModel: ObservableObject {
     // MARK: - Moving around
 
     func go(_ screen: Screen, with urls: [URL] = []) {
-        incoming = urls
         banner = nil
         withAnimation(.snappy(duration: 0.25)) { self.screen = screen }
+        incoming = urls
     }
 
     /// Files dropped or opened anywhere: one PDF opens to read; pictures go to Pictures to PDF;
     /// several PDFs go to Merge. On a tool's page the tool takes them instead.
+    /// Whether files handed over now are for the tool page `id`.
+    func isShowing(tool id: String?) -> Bool {
+        guard let id, case .tool(let current) = screen else { return false }
+        return current == id
+    }
+
     func open(_ urls: [URL]) {
         let pdfs = urls.filter(files.isPdf)
         let images = urls.filter(files.isImage)

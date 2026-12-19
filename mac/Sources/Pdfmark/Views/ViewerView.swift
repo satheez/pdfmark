@@ -28,6 +28,16 @@ final class ViewerController: ObservableObject {
 
     func show(_ doc: PDFDocument) {
         pdfView.document = doc
+        // PDFKit can keep a scroll position from before the view was laid out: start at the top of page 1.
+        for delay in [0.0, 0.3] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.top() }
+        }
+    }
+
+    private func top() {
+        guard let page = pdfView.document?.page(at: 0) else { return }
+        let height = page.bounds(for: pdfView.displayBox).height
+        pdfView.go(to: PDFDestination(page: page, at: NSPoint(x: 0, y: height)))
     }
 
     func search(_ text: String) {
