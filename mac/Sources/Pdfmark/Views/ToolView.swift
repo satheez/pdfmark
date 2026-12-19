@@ -181,6 +181,8 @@ struct FileListView: View {
             }
         }
         .onAppear { take() }
+        // SwiftUI can keep this view when one tool's page replaces another of the same shape.
+        .task(id: tool) { take() }
         .onChange(of: model.pending[tool] ?? []) { _, _ in take() }
     }
 
@@ -315,6 +317,8 @@ struct SinglePdfGate<Content: View>: View {
             }
         }
         .onAppear { take() }
+        // SwiftUI can keep this view when one tool's page replaces another of the same shape.
+        .task(id: tool) { take() }
         .onChange(of: model.pending[tool] ?? []) { _, _ in take() }
     }
 
