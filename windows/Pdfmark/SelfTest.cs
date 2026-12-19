@@ -151,7 +151,7 @@ public static class SelfTest
             if (Run("protect", new JsonObject { ["op"] = "protect", ["path"] = report, ["output"] = F("locked.pdf"), ["userPassword"] = "kural 1330" }) != null)
             {
                 int without = await Pages(F("locked.pdf")), with = await Pages(F("locked.pdf"), "kural 1330");
-                Check("protect", without == -2 && with == 5, $"without the password {without}, with it {with}");
+                Check("protect", without == -2 && with == 5 && PdfInfo.Read(F("locked.pdf"), "kural 1330").Pages == 5, $"without the password {without}, with it {with}");
                 if (Run("unprotect", new JsonObject { ["op"] = "unprotect", ["path"] = F("locked.pdf"), ["password"] = "kural 1330", ["output"] = F("unlocked.pdf") }) != null)
                     Check("unprotect", await Pages(F("unlocked.pdf")) == 5);
             }
@@ -173,6 +173,9 @@ public static class SelfTest
         {
             Check("self-test", false, e.ToString());
         }
+        // Let Windows' PDF objects go while the app is still running, not as it closes.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
         Note(ok ? "✓ self-test passed" : "✗ self-test failed");
         return ok ? 0 : 1;
     }

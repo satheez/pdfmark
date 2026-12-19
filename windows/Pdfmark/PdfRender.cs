@@ -1,5 +1,6 @@
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Pdfmark.Core;
 using Windows.Data.Pdf;
 using Windows.Storage;
 using Windows.Storage.Streams;
@@ -10,10 +11,27 @@ namespace Pdfmark;
 /// for the editors and the reader, and PDF to pictures.</summary>
 public static class PdfRender
 {
+    /// <summary>The app's own temporary folder, for unlocked copies to draw from.</summary>
+    public static string? WorkDir { get; set; }
+
     public static async Task<PdfDocument> Open(string path, string? password)
     {
         var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(path));
-        return string.IsNullOrEmpty(password) ? await PdfDocument.LoadFromFileAsync(file) : await PdfDocument.LoadFromFileAsync(file, password);
+        if (string.IsNullOrEmpty(password)) return await PdfDocument.LoadFromFileAsync(file);
+        try { return await PdfDocument.LoadFromFileAsync(file, password); }
+        catch (Exception)
+        {
+            // Windows' reader doesn't open every kind of encryption (AES-256 among them), so the engine
+            // makes an unlocked copy in the app's temporary folder, which is deleted when the app closes.
+            var dir = WorkDir ?? Path.Combine(Path.GetTempPath(), "Pdfmark-render");
+            Directory.CreateDirectory(dir);
+            var copy = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".pdf");
+            await Task.Run(() => Engine.Run(new System.Text.Json.Nodes.JsonObject
+            {
+                ["op"] = "unprotect", ["path"] = path, ["password"] = password, ["output"] = copy,
+            }));
+            return await PdfDocument.LoadFromFileAsync(await StorageFile.GetFileFromPathAsync(copy));
+        }
     }
 
     /// <summary>The page drawn upright, `width` pixels wide, on white.</summary>

@@ -61,6 +61,7 @@ public sealed class AppState
         Strings = new Strings(files.Strings, Resolve(Settings.Language));
         WorkDir = Path.Combine(Path.GetTempPath(), $"Pdfmark-{Environment.ProcessId}");
         Directory.CreateDirectory(WorkDir);
+        PdfRender.WorkDir = WorkDir;
         Settings.Recent = Settings.Recent.Where(File.Exists).ToList();
     }
 
