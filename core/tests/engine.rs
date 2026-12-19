@@ -111,8 +111,13 @@ fn on_off_ap(doc: &mut Document, on: &str) -> Dictionary {
     dictionary! {"N" => n}
 }
 
-/// A form: a text field, a checkbox, a two-button radio group and a drop-down.
+/// A form: a text field, a checkbox, a two-button radio group and a drop-down. With `listed`
+/// false the form dictionary is left out, as some PDF writers do.
 fn form_pdf(path: &str) {
+    form_pdf_with(path, true)
+}
+
+fn form_pdf_with(path: &str, listed: bool) {
     let mut doc = Document::with_version("1.6");
     let pages_id = doc.new_object_id();
     let page_id = doc.new_object_id();
@@ -161,7 +166,11 @@ fn form_pdf(path: &str) {
         "Fields" => vec![name.into(), agree.into(), size_id.into(), city.into()],
         "DA" => Object::string_literal("/Helv 0 Tf 0 g"), "DR" => dictionary! {"Font" => dictionary! {"Helv" => helv}},
     };
-    let catalog = doc.add_object(dictionary! {"Type" => "Catalog", "Pages" => pages_id, "AcroForm" => form});
+    let catalog = if listed {
+        doc.add_object(dictionary! {"Type" => "Catalog", "Pages" => pages_id, "AcroForm" => form})
+    } else {
+        doc.add_object(dictionary! {"Type" => "Catalog", "Pages" => pages_id})
+    };
     doc.trailer.set("Root", catalog);
     doc.save(path).unwrap();
 }
@@ -498,4 +507,25 @@ fn search_finds_pages_and_ranges_check_typing() {
     assert_eq!(r["described"], "1-3, 8-10");
     assert_eq!(run(json!({"op": "parseRanges", "text": "0", "count": 10}))["error"], "badPages");
     assert_eq!(run(json!({"op": "nope"}))["error"], "badRequest");
+}
+
+#[test]
+fn forms_without_a_form_dictionary_are_found_and_filled() {
+    let d = dir();
+    let (a, out) = (p(d.path(), "loose.pdf"), p(d.path(), "loose-filled.pdf"));
+    form_pdf_with(&a, false);
+    let fields = ok(json!({"op": "formFields", "path": a}))["fields"].clone();
+    let names: Vec<&str> = fields.as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
+    assert_eq!(names, vec!["name", "agree", "size", "city"]);
+    ok(json!({"op": "fillForm", "path": a, "output": out, "values": {"name": "Satheez", "agree": true}}));
+    let after = ok(json!({"op": "formFields", "path": out}))["fields"].clone();
+    assert_eq!(after[0]["value"], "Satheez");
+    assert_eq!(after[1]["value"], true);
+    // The saved file now has a form dictionary listing the fields, so every reader finds them.
+    let doc = Document::load(&out).unwrap();
+    let form = doc.catalog().unwrap().get(b"AcroForm").unwrap().as_reference().unwrap();
+    assert_eq!(
+        doc.get_dictionary(form).unwrap().get(b"Fields").unwrap().as_array().unwrap().len(),
+        4
+    );
 }

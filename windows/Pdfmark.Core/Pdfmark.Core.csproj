@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the Windows app and its tests share: tools, strings, file names and sizes, and calls into
+       the engine (pdfmark_core.dll, built from ../../core by build.ps1). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Pdfmark.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\target\release\pdfmark_core.dll" Link="pdfmark_core.dll"
+             Condition="Exists('..\..\target\release\pdfmark_core.dll')"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

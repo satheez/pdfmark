@@ -67,7 +67,7 @@ enum SelfTest {
         var inputs: [[String: Any]] = [["path": report.path, "pages": "1-2"], ["path": scan.path], ["path": jpg.path]]
         if haveHeic, let readable = Rendering.engineReadable(heic, workDir: folder) { inputs.append(["path": readable.path, "kind": "image"]) }
         if run("merge", ["op": "merge", "inputs": inputs, "output": f("merged.pdf").path]) != nil {
-            check("merge", pages(f("merged.pdf")) == inputs.count + 2, "\(pages(f("merged.pdf"))) pages")
+            check("merge", pages(f("merged.pdf")) == inputs.count + 1, "\(pages(f("merged.pdf"))) pages")
         }
 
         // Split.

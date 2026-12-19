@@ -1,0 +1,13 @@
+<Project>
+  <!-- Shared by every project here. The version matches the Mac app's (mac/Resources/Info.plist). -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>Pdfmark</Product>
+    <Company>Satheez</Company>
+    <Copyright>MIT licence</Copyright>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

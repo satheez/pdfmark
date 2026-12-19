@@ -78,23 +78,56 @@ fn dict(doc: &Document, id: ObjectId) -> Option<&Dictionary> {
     doc.get_dictionary(id).ok()
 }
 
+/// The top-level fields: those the form lists, then any widget on a page that the form doesn't
+/// list (some PDF writers leave them out, or leave out the form dictionary altogether).
+fn roots(doc: &Document) -> Vec<ObjectId> {
+    let mut out: Vec<ObjectId> = crate::assemble::acro_form_of(doc)
+        .and_then(|form| {
+            form.get(b"Fields")
+                .ok()
+                .map(|f| deref(doc, f).as_array().cloned().unwrap_or_default())
+        })
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|r| r.as_reference().ok())
+        .collect();
+    let mut known: HashSet<ObjectId> = out.iter().copied().collect();
+    for page in doc.get_pages().values() {
+        let Some(annots) = dict(doc, *page)
+            .and_then(|p| p.get(b"Annots").ok())
+            .and_then(|a| deref(doc, a).as_array().ok())
+        else {
+            continue;
+        };
+        for a in annots {
+            let Ok(id) = a.as_reference() else { continue };
+            let Some(d) = dict(doc, id) else { continue };
+            if d.get(b"Subtype").and_then(|s| s.as_name()).ok() != Some(b"Widget".as_slice()) {
+                continue;
+            }
+            let mut current = id;
+            for _ in 0..32 {
+                match dict(doc, current)
+                    .and_then(|d| d.get(b"Parent").ok())
+                    .and_then(|p| p.as_reference().ok())
+                {
+                    Some(parent) => current = parent,
+                    None => break,
+                }
+            }
+            if known.insert(current) {
+                out.push(current);
+            }
+        }
+    }
+    out
+}
+
 /// Terminal fields: fields whose kids (if any) are only widgets.
 fn terminals(doc: &Document) -> Vec<Node> {
-    let Some(form) = crate::assemble::acro_form_of(doc) else {
-        return vec![];
-    };
-    let roots = form
-        .get(b"Fields")
-        .ok()
-        .map(|f| deref(doc, f).as_array().cloned().unwrap_or_default())
-        .unwrap_or_default();
+    let roots = roots(doc);
     let mut out = Vec::new();
-    let mut stack: Vec<(ObjectId, String, Option<Vec<u8>>, i64)> = roots
-        .iter()
-        .rev()
-        .filter_map(|r| r.as_reference().ok())
-        .map(|id| (id, String::new(), None, 0))
-        .collect();
+    let mut stack: Vec<(ObjectId, String, Option<Vec<u8>>, i64)> = roots.iter().rev().map(|id| (*id, String::new(), None, 0)).collect();
     let mut seen = HashSet::new();
     while let Some((id, parent_name, parent_ft, parent_ff)) = stack.pop() {
         if !seen.insert(id) || seen.len() > 20_000 {
@@ -503,26 +536,38 @@ pub fn fill(doc: &mut Document, values: &BTreeMap<String, Value>) -> Result<usiz
         }
         filled += 1;
     }
-    // Ask readers to redraw fields whose look we couldn't draw.
-    if let Ok(catalog) = doc.catalog() {
-        if let Ok(form_ref) = catalog.get(b"AcroForm") {
-            match form_ref.clone() {
-                Object::Reference(id) => {
-                    if let Ok(form) = doc.get_dictionary_mut(id) {
-                        form.set("NeedAppearances", true);
-                    }
-                }
-                Object::Dictionary(mut form) => {
-                    form.set("NeedAppearances", true);
-                    if let Ok(c) = doc.catalog_mut() {
-                        c.set("AcroForm", form);
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
+    ensure_form(doc);
     Ok(filled)
+}
+
+/// Makes sure the document has a form dictionary that lists every field, with a default font, and
+/// asks readers to redraw fields whose look we couldn't draw.
+fn ensure_form(doc: &mut Document) {
+    let all = roots(doc);
+    let existing = match doc.catalog().ok().and_then(|c| c.get(b"AcroForm").ok().cloned()) {
+        Some(Object::Reference(id)) => Some(id),
+        Some(Object::Dictionary(d)) => Some(doc.add_object(d)),
+        _ => None,
+    };
+    let form_id = match existing {
+        Some(id) => id,
+        None => {
+            let helv = doc.add_object(dictionary! {
+                "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica", "Encoding" => "WinAnsiEncoding",
+            });
+            doc.add_object(dictionary! {
+                "DA" => Object::string_literal("/Helv 0 Tf 0 g"),
+                "DR" => dictionary! { "Font" => dictionary! { "Helv" => helv } },
+            })
+        }
+    };
+    if let Ok(c) = doc.catalog_mut() {
+        c.set("AcroForm", form_id);
+    }
+    if let Ok(form) = doc.get_dictionary_mut(form_id) {
+        form.set("Fields", Object::Array(all.into_iter().map(Object::Reference).collect()));
+        form.set("NeedAppearances", true);
+    }
 }
 
 #[cfg(test)]
