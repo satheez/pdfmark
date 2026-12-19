@@ -181,14 +181,13 @@ struct FileListView: View {
             }
         }
         .onAppear { take() }
-        .onChange(of: model.incoming) { _, _ in take() }
+        .onChange(of: model.pending[tool] ?? []) { _, _ in take() }
     }
 
     /// Takes files handed over from the home screen or dropped on the window.
     private func take() {
-        let urls = model.incoming
-        guard !urls.isEmpty, model.isShowing(tool: tool) else { return }
-        model.incoming = []
+        let urls = model.take(for: tool)
+        guard !urls.isEmpty else { return }
         Task { await list.add(urls, model: model, pdf: pdf, images: images) }
     }
 }
@@ -316,13 +315,12 @@ struct SinglePdfGate<Content: View>: View {
             }
         }
         .onAppear { take() }
-        .onChange(of: model.incoming) { _, _ in take() }
+        .onChange(of: model.pending[tool] ?? []) { _, _ in take() }
     }
 
     private func take() {
-        let urls = model.incoming.filter(model.files.isPdf)
-        guard !urls.isEmpty, model.isShowing(tool: tool) else { return }
-        model.incoming = []
+        let urls = model.take(for: tool).filter(model.files.isPdf)
+        guard !urls.isEmpty else { return }
         Task { await single.load(urls, model: model) }
     }
 }

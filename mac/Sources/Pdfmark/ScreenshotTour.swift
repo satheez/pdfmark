@@ -91,7 +91,9 @@ enum ScreenshotTour {
             process.terminationHandler = { _ in done.resume() }
             do { try process.run() } catch { process.terminationHandler = nil; done.resume() }
         }
-        note(FileManager.default.fileExists(atPath: file.path) ? "Saved \(name)" : "Could not save \(name)", folder)
+        let waiting = AppModel.shared.pending.filter { !$0.value.isEmpty }.keys.sorted()
+        note((FileManager.default.fileExists(atPath: file.path) ? "Saved \(name)" : "Could not save \(name)")
+            + (waiting.isEmpty ? "" : " (files not taken: \(waiting.joined(separator: ", ")))"), folder)
     }
 
     private static func note(_ line: String, _ folder: URL) {

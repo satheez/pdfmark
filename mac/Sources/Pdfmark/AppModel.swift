@@ -46,7 +46,8 @@ final class AppModel: ObservableObject {
     @Published var busy = false
     @Published var passwordRequest: PasswordRequest?
     /// Files waiting for the tool that is about to open.
-    @Published var incoming: [URL] = []
+    /// Files handed to a tool's page, by tool, until that page takes them.
+    @Published var pending: [String: [URL]] = [:]
 
     /// Passwords typed this session, by file path, so a file is only unlocked once.
     private var passwords: [String: String] = [:]
@@ -87,22 +88,24 @@ final class AppModel: ObservableObject {
 
     func go(_ screen: Screen, with urls: [URL] = []) {
         banner = nil
+        if case .tool(let id) = screen, !urls.isEmpty { pending[id] = urls }
         withAnimation(.snappy(duration: 0.25)) { self.screen = screen }
-        incoming = urls
+    }
+
+    /// The files waiting for a tool's page; each page takes only its own, so a page that is
+    /// leaving can't take the files meant for the next one.
+    func take(for tool: String) -> [URL] {
+        guard let urls = pending[tool], !urls.isEmpty else { return [] }
+        pending[tool] = nil
+        return urls
     }
 
     /// Files dropped or opened anywhere: one PDF opens to read; pictures go to Pictures to PDF;
     /// several PDFs go to Merge. On a tool's page the tool takes them instead.
-    /// Whether files handed over now are for the tool page `id`.
-    func isShowing(tool id: String?) -> Bool {
-        guard let id, case .tool(let current) = screen else { return false }
-        return current == id
-    }
-
     func open(_ urls: [URL]) {
         let pdfs = urls.filter(files.isPdf)
         let images = urls.filter(files.isImage)
-        if case .tool = screen { incoming = urls; return }
+        if case .tool(let id) = screen { pending[id] = urls; return }
         if pdfs.count == 1 && images.isEmpty {
             addRecent(pdfs[0])
             go(.viewer(pdfs[0]))
