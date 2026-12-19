@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Engine (Rust)
+target/
+mac/.rust/
+
+# Mac app (SwiftPM)
+.build/
+build/
+Package.resolved
+.swiftpm/
+xcuserdata/
+*.xcodeproj/
+DerivedData/
+
+# Windows app (.NET)
+windows/**/bin/
+windows/**/obj/
+windows/out/
+windows/**/*.user
+.vs/
+
+# Release artifacts
+*.app
+*.zip
+dist/

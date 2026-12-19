@@ -1,0 +1,25 @@
+[package]
+name = "pdfmark-core"
+description = "Pdfmark's PDF engine: merge, split, organise, compress, sign, fill forms, images to PDF and passwords, shared by the Mac and Windows apps."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "pdfmark_core"
+# rlib for the command-line tool and tests, staticlib for the Mac app, cdylib for the Windows app.
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+lopdf = { version = "0.48.0", default-features = false }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp", "gif"] }
+mozjpeg = "0.10.13"
+flate2 = "1.1"
+encoding_rs = "0.8"
+getrandom = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

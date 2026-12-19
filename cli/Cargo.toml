@@ -1,0 +1,15 @@
+[package]
+name = "pdfmark-cli"
+description = "Command-line tool over Pdfmark's engine, for checks and scripts."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "pdfmark"
+path = "src/main.rs"
+
+[dependencies]
+pdfmark-core = { path = "../core" }
+serde_json = "1"
