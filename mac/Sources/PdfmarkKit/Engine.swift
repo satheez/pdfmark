@@ -82,8 +82,9 @@ public struct PdfInfo: Sendable, Equatable {
         var request: [String: Any] = ["op": "info", "path": url.path]
         if let password, !password.isEmpty { request["password"] = password }
         let a = try Engine.run(request)
-        let sizes = (a["pageSizes"] as? [[Double]] ?? []).map {
-            CGSizeAndRotation(width: $0.count > 0 ? $0[0] : 0, height: $0.count > 1 ? $0[1] : 0, rotation: $0.count > 2 ? Int($0[2]) : 0)
+        var sizes: [CGSizeAndRotation] = []
+        for entry in a["pageSizes"] as? [[Double]] ?? [] where entry.count >= 3 {
+            sizes.append(CGSizeAndRotation(width: entry[0], height: entry[1], rotation: Int(entry[2])))
         }
         return PdfInfo(needsPassword: a.bool("needsPassword"), pages: a.int("pages"), sizes: sizes,
                        title: a.string("title"), formFields: a.int("formFields"), bytes: a.int64("bytes"))
