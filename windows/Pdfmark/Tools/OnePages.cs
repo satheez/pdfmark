@@ -19,7 +19,7 @@ public sealed class SplitPage : SinglePdfTool
     public SplitPage(AppState app) : base(app, "split", app.T("split.save"))
     {
         Side.Children.Add(Ui.Group(app.T("split.mode"), Ui.Choices(
-            ["ranges", "every", "each", "extract"].Select(m => (m, app.T($"split.mode.{m}"), (string?)null)), mode, v => { mode = v; Update(); })));
+            new[] { "ranges", "every", "each", "extract" }.Select(m => (m, app.T($"split.mode.{m}"), (string?)null)), mode, v => { mode = v; Update(); })));
         rangeGroup = Ui.Group(app.T("split.ranges"), ranges, Ui.Caption(app.T("split.rangesHint")));
         everyGroup = Ui.Group(app.T("split.every"), every);
         Side.Children.Add(rangeGroup);
@@ -270,7 +270,7 @@ public sealed class BatchPage : ToolFrame
         Side.Children.Add(Ui.Group(app.T("batch.action"), Ui.Choices(
             [("compress", app.T("tool.compress.title"), null), ("protect", app.T("protect.add"), null), ("toImages", app.T("tool.pdfToImages.title"), null)],
             action, v => { action = v; Update(); })));
-        presetGroup = Ui.Group(app.T("compress.level"), Ui.Choices(["high", "medium", "small"].Select(p => (p, app.T($"compress.{p}"), (string?)null)), preset, v => preset = v));
+        presetGroup = Ui.Group(app.T("compress.level"), Ui.Choices(new[] { "high", "medium", "small" }.Select(p => (p, app.T($"compress.{p}"), (string?)null)), preset, v => preset = v));
         passwordGroup = Ui.Group(app.T("protect.new"), password, Ui.Caption(app.T("protect.warning")));
         Side.Children.Add(presetGroup);
         Side.Children.Add(passwordGroup);

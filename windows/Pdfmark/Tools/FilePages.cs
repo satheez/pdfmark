@@ -138,7 +138,7 @@ public sealed class CompressPage : ToolFrame
         list = new FileListPanel(app, true, false);
         Main = list;
         Side.Children.Add(Ui.Group(app.T("compress.level"), Ui.Choices(
-            ["high", "medium", "small"].Select(p => (p, app.T($"compress.{p}"), (string?)app.T($"compress.{p}Hint"))), preset, v => preset = v)));
+            new[] { "high", "medium", "small" }.Select(p => (p, app.T($"compress.{p}"), (string?)app.T($"compress.{p}Hint"))), preset, v => preset = v)));
         useTarget = new CheckBox { Content = Ui.Row(targetMb, new TextBlock { Text = app.T("compress.targetMb"), VerticalAlignment = VerticalAlignment.Center }) };
         Side.Children.Add(Ui.Group(app.T("compress.target"), useTarget, Ui.Caption(app.T("compress.targetHint"))));
         Side.Children.Add(Ui.Caption(app.T("compress.textOnly")));
