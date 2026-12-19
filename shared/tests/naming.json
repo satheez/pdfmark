@@ -1,0 +1,17 @@
+{
+  "about": "Output file names. Both apps' tests run these cases.",
+  "cases": [
+    { "name": "Report.pdf", "suffix": "-compressed", "extension": "pdf", "existing": [], "policy": "number", "expected": "Report-compressed.pdf" },
+    { "name": "Report.PDF", "suffix": "-signed", "extension": "pdf", "existing": [], "policy": "number", "expected": "Report-signed.pdf" },
+    { "name": "Report.pdf", "suffix": "", "extension": "pdf", "existing": ["Report.pdf"], "policy": "number", "expected": "Report 2.pdf" },
+    { "name": "Report.pdf", "suffix": "-compressed", "extension": "pdf", "existing": ["report-compressed.pdf", "Report-compressed 2.pdf"], "policy": "number", "expected": "Report-compressed 3.pdf" },
+    { "name": "Report.pdf", "suffix": "-locked", "extension": "pdf", "existing": ["Report-locked.pdf"], "policy": "replace", "expected": "Report-locked.pdf" },
+    { "name": "Report.pdf", "suffix": "-locked", "extension": "pdf", "existing": ["Report-locked.pdf"], "policy": "skip", "expected": null },
+    { "name": "IMG_0001.HEIC", "suffix": "", "extension": "pdf", "existing": [], "policy": "number", "expected": "IMG_0001.pdf" },
+    { "name": "scan.2026.pdf", "suffix": "-filled", "extension": "pdf", "existing": [], "policy": "number", "expected": "scan.2026-filled.pdf" },
+    { "name": "விண்ணப்பம்.pdf", "suffix": "-signed", "extension": "pdf", "existing": [], "policy": "number", "expected": "விண்ணப்பம்-signed.pdf" },
+    { "name": "a/b.pdf", "suffix": "-edited", "extension": "pdf", "existing": [], "policy": "number", "expected": "b-edited.pdf" },
+    { "name": "bad:name?.pdf", "suffix": "-edited", "extension": "pdf", "existing": [], "policy": "number", "expected": "bad_name_-edited.pdf" },
+    { "name": "Report.pdf", "suffix": " page 3", "extension": "png", "existing": [], "policy": "number", "expected": "Report page 3.png" }
+  ]
+}

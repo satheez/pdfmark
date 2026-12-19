@@ -1,0 +1,23 @@
+{
+  "about": "Sizes are shown in decimal units (1 KB = 1,000 bytes), like Finder and the target size setting.",
+  "bytes": [
+    { "bytes": 0, "expected": "0 bytes" },
+    { "bytes": 1, "expected": "1 byte" },
+    { "bytes": 999, "expected": "999 bytes" },
+    { "bytes": 1000, "expected": "1 KB" },
+    { "bytes": 1499, "expected": "1.5 KB" },
+    { "bytes": 61234, "expected": "61 KB" },
+    { "bytes": 999999, "expected": "1,000 KB" },
+    { "bytes": 1000000, "expected": "1 MB" },
+    { "bytes": 2450000, "expected": "2.5 MB" },
+    { "bytes": 212000000, "expected": "212 MB" },
+    { "bytes": 3200000000, "expected": "3.2 GB" }
+  ],
+  "percent": [
+    { "original": 1000, "output": 280, "expected": "−72%" },
+    { "original": 1000, "output": 1000, "expected": "0%" },
+    { "original": 1000, "output": 1100, "expected": "+10%" },
+    { "original": 1000, "output": 996, "expected": "−0.4%" },
+    { "original": 0, "output": 10, "expected": "0%" }
+  ]
+}

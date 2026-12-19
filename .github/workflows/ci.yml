@@ -18,10 +18,14 @@ env:
 
 jobs:
   engine:
-    name: Engine
+    name: Engine and shared files
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-shared.mjs
       - run: sudo apt-get install -y nasm
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -33,3 +37,64 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Lint
         run: cargo clippy --workspace --all-targets -- -D warnings
+
+  mac:
+    name: Mac app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install nasm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test and build
+        run: bash mac/build.sh --zip
+
+      - name: Check the app bundle
+        run: |
+          APP=mac/build/Pdfmark.app
+          test -x "$APP/Contents/MacOS/Pdfmark"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --verify --deep --strict "$APP"
+          test -f "$APP/Contents/Resources/shared/tools.json"
+          test -f "$APP/Contents/Resources/shared/strings/ta.json"
+
+      - name: Self-test
+        timeout-minutes: 10
+        run: mac/build/Pdfmark.app/Contents/MacOS/Pdfmark --self-test "$RUNNER_TEMP/mac-self-test"
+
+      # README pictures: Pdfmark opens sample files in each screen and saves a PNG of the window.
+      - name: Render screenshots
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          SHOTS="$RUNNER_TEMP/mac-screenshots"
+          PDFMARK_SCREENSHOTS="$SHOTS" mac/build/Pdfmark.app/Contents/MacOS/Pdfmark &
+          pid=$!
+          for _ in $(seq 1 300); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+          kill "$pid" 2>/dev/null || true
+          cat "$SHOTS/screenshots.log" || true
+          ls -l "$SHOTS"
+          grep -q "^Done" "$SHOTS/screenshots.log"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdfmark-mac-screenshots
+          path: ${{ runner.temp }}/mac-screenshots
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfmark-mac
+          path: dist/*.zip
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdfmark-mac-self-test
+          path: ${{ runner.temp }}/mac-self-test/self-test.log
+          retention-days: 14
+          if-no-files-found: ignore

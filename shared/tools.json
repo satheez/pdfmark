@@ -1,0 +1,21 @@
+{
+  "about": "The tools on the home screen, in order. accepts: what can be dropped on the tool (pdf, image). multiple: more than one file. suffix: added to the saved file's name. Both apps read this file.",
+  "tools": [
+    { "id": "merge", "accepts": ["pdf", "image"], "multiple": true, "suffix": "", "color": "#7C3AED" },
+    { "id": "split", "accepts": ["pdf"], "multiple": false, "suffix": "", "color": "#2563EB" },
+    { "id": "organise", "accepts": ["pdf"], "multiple": false, "suffix": "-edited", "color": "#0891B2" },
+    { "id": "compress", "accepts": ["pdf"], "multiple": true, "suffix": "-compressed", "color": "#059669" },
+    { "id": "sign", "accepts": ["pdf"], "multiple": false, "suffix": "-signed", "color": "#DB2777" },
+    { "id": "fill", "accepts": ["pdf"], "multiple": false, "suffix": "-filled", "color": "#EA580C" },
+    { "id": "imagesToPdf", "accepts": ["image"], "multiple": true, "suffix": "", "color": "#CA8A04" },
+    { "id": "pdfToImages", "accepts": ["pdf"], "multiple": false, "suffix": "", "color": "#9333EA" },
+    { "id": "protect", "accepts": ["pdf"], "multiple": false, "suffix": "-locked", "color": "#DC2626" },
+    { "id": "batch", "accepts": [], "multiple": false, "suffix": "", "color": "#475569" }
+  ],
+  "imageExtensions": ["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp", "gif", "heic", "heif"],
+  "unlockedSuffix": "-unlocked",
+  "mergedName": "Merged",
+  "compressPresets": ["high", "medium", "small"],
+  "dpiChoices": [72, 150, 300],
+  "margins": { "none": 0, "small": 24, "large": 54 }
+}
