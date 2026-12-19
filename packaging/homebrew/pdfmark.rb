@@ -1,6 +1,6 @@
 # The Homebrew cask for Pdfmark. It lives in the satheez/homebrew-tap repository as Casks/pdfmark.rb;
-# this copy is the template. After each release, put the new version and the sha256 from
-# Pdfmark-<version>-mac.zip.sha256 here and in the tap.
+# this copy is the template. After each release is published, put the new version and the sha256 from
+# the published Pdfmark-<version>-mac.zip.sha256 here and in the tap.
 cask "pdfmark" do
   version "0.1.0"
   sha256 "f8df7c13da048a0a7b8ccf26470c594f4214c4ae42be2f4d7ccdb398a73d316a"

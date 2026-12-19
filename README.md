@@ -50,6 +50,16 @@ From then on, Pdfmark opens like any other app. On macOS 14 you can instead righ
 
 To make Pdfmark open PDFs when you double-click them, select a PDF in Finder, press **⌘I**, choose **Pdfmark** under **Open with**, and click **Change All…**.
 
+### Mac, with Homebrew
+
+If you use [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask satheez/tap/pdfmark
+```
+
+The first time you open it, click **Open Anyway** in **System Settings > Privacy & Security**, as in step 4 above. Update with `brew upgrade --cask pdfmark`.
+
 ### Windows
 
 You need Windows 10 or 11, 64-bit. Nothing else needs to be installed.
