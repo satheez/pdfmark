@@ -3,7 +3,7 @@
 # Pdfmark-<version>-mac.zip.sha256 here and in the tap.
 cask "pdfmark" do
   version "0.1.0"
-  sha256 "REPLACE_WITH_SHA256"
+  sha256 "0ca10f3924a3e784fcf53acf8ae1d9ab78ddccbefcbe0468676938c3f78be5b8"
 
   url "https://github.com/satheez/pdfmark/releases/download/v#{version}/Pdfmark-#{version}-mac.zip"
   name "Pdfmark"
