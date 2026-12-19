@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using Pdfmark.Core;
 
@@ -5,6 +6,22 @@ namespace Pdfmark;
 
 public partial class App : Application
 {
+    [DllImport("kernel32.dll")]
+    static extern IntPtr GetCurrentProcess();
+
+    [DllImport("kernel32.dll")]
+    static extern bool TerminateProcess(IntPtr process, uint exitCode);
+
+    /// <summary>Windows' PDF reader (Windows.Data.Pdf) can crash while it is unloaded as a process ends,
+    /// on some graphics drivers. Everything Pdfmark keeps is saved by now, so the process ends here,
+    /// with its exit code, without unloading it.</summary>
+    protected override void OnExit(ExitEventArgs e)
+    {
+        base.OnExit(e);
+        Console.Out.Flush();
+        TerminateProcess(GetCurrentProcess(), unchecked((uint)e.ApplicationExitCode));
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
