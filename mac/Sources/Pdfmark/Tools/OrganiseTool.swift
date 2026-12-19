@@ -132,14 +132,24 @@ struct OrganiseTool: View {
         }
     }
 
+    /// The buttons with their names, or only their icons (named on hover) when the window is narrow.
     private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            actionRow.labelStyle(.titleAndIcon)
+            actionRow.labelStyle(.iconOnly)
+        }
+        .buttonStyle(SoftButtonStyle(height: 28))
+        .disabled(model.busy)
+    }
+
+    private var actionRow: some View {
         HStack(spacing: 8) {
-            Button { org.rotate(-90) } label: { Label(model.t("organise.rotateLeft"), systemImage: "rotate.left") }
-            Button { org.rotate(90) } label: { Label(model.t("organise.rotateRight"), systemImage: "rotate.right") }
-            Button { org.duplicate() } label: { Label(model.t("organise.duplicate"), systemImage: "plus.square.on.square") }
-            Button(role: .destructive) { org.delete() } label: { Label(model.t("organise.delete"), systemImage: "trash") }
+            Button { org.rotate(-90) } label: { Label(model.t("organise.rotateLeft"), systemImage: "rotate.left") }.help(model.t("organise.rotateLeft"))
+            Button { org.rotate(90) } label: { Label(model.t("organise.rotateRight"), systemImage: "rotate.right") }.help(model.t("organise.rotateRight"))
+            Button { org.duplicate() } label: { Label(model.t("organise.duplicate"), systemImage: "plus.square.on.square") }.help(model.t("organise.duplicate"))
+            Button(role: .destructive) { org.delete() } label: { Label(model.t("organise.delete"), systemImage: "trash") }.help(model.t("organise.delete"))
             Divider().frame(height: 20)
-            Button { org.addBlank() } label: { Label(model.t("organise.blank"), systemImage: "doc.badge.plus") }
+            Button { org.addBlank() } label: { Label(model.t("organise.blank"), systemImage: "doc.badge.plus") }.help(model.t("organise.blank"))
             Button {
                 let urls = model.choose(pdf: true, images: false, multiple: false)
                 Task {
@@ -147,14 +157,11 @@ struct OrganiseTool: View {
                     await extra.add(urls, model: model, pdf: true, images: false)
                     if let e = extra.entries.first { await org.add(e) }
                 }
-            } label: { Label(model.t("organise.insert"), systemImage: "doc.on.doc") }
+            } label: { Label(model.t("organise.insert"), systemImage: "doc.on.doc") }.help(model.t("organise.insert"))
             Spacer()
             Button(model.t("organise.selectAll")) { org.selection = Set(org.pages.map(\.id)) }
             Button(model.t("organise.reset")) { Task { await org.reset() } }
         }
-        .buttonStyle(SoftButtonStyle(height: 28))
-        .labelStyle(.titleAndIcon)
-        .disabled(model.busy)
     }
 
     private var grid: some View {
