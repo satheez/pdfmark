@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.check.outputs.tag }}
+      skip: ${{ steps.check.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
       - name: The tag, both apps and the changelog agree
@@ -43,9 +44,17 @@ jobs:
           [ "$V" = "$C" ] || { echo "::error::The version is $V, but Cargo.toml says $C"; exit 1; }
           grep -q "^## $V" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $V"; exit 1; }
           echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          # Publishing a draft made with Run workflow pushes its tag, which starts this workflow again.
+          # That release already has its files, so they are kept as they are: rebuilding would change
+          # the zips and their checksums after people (and Homebrew) may have seen them.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$(gh release view "v$V" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length' 2>/dev/null || echo 0)" != "0" ]; then
+            echo "v$V already has its files; nothing to build."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
   mac:
     needs: version
+    if: needs.version.outputs.skip != 'true'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +82,7 @@ jobs:
 
   windows:
     needs: version
+    if: needs.version.outputs.skip != 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -100,6 +110,7 @@ jobs:
 
   publish:
     needs: [version, mac, windows]
+    if: needs.version.outputs.skip != 'true'
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.version.outputs.tag }}
