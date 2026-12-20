@@ -705,3 +705,26 @@ fn redaction_removes_the_text_for_good() {
     assert_eq!(info["formFields"], 0);
     assert_eq!(page_text(&out, None), vec![String::new()]);
 }
+
+#[test]
+fn recognised_words_become_searchable_text() {
+    let d = dir();
+    let (jpg, scan, out) = (p(d.path(), "scan.jpg"), p(d.path(), "scan.pdf"), p(d.path(), "searchable.pdf"));
+    photo(300, 400).save(&jpg).unwrap();
+    ok(json!({"op": "imagesToPdf", "images": [jpg, jpg], "output": scan}));
+    let r = ok(json!({"op": "addTextLayer", "path": scan, "output": out, "pages": [
+        {"page": 2, "words": [
+            {"text": "Invoice", "x": 72, "y": 100, "width": 90, "height": 18},
+            {"text": "நன்றி", "x": 170, "y": 100, "width": 60, "height": 18},
+            {"text": "  ", "x": 0, "y": 0, "width": 5, "height": 5}
+        ]}
+    ]}));
+    assert_eq!(r["changed"], 1);
+    let t = page_text(&out, None);
+    assert!(t[0].is_empty(), "{t:?}");
+    assert!(t[1].contains("Invoice") && t[1].contains("நன்றி"), "{t:?}");
+    // PDF to Word now has something to take.
+    ok(json!({"op": "exportText", "path": out, "output": p(d.path(), "s.txt"), "format": "txt"}));
+    let r = run(json!({"op": "addTextLayer", "path": scan, "output": p(d.path(), "x.pdf"), "pages": [{"page": 1, "words": []}]}));
+    assert_eq!(r["error"], "noTextFound");
+}

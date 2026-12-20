@@ -226,6 +226,16 @@ pub enum Request {
         #[serde(default)]
         replace_original: bool,
     },
+    /// Recognised words, as invisible text over a scanned page.
+    AddTextLayer {
+        path: String,
+        #[serde(default)]
+        password: Option<String>,
+        output: String,
+        pages: Vec<crate::ocr::PageWords>,
+        #[serde(default)]
+        replace_original: bool,
+    },
     Redact {
         path: String,
         #[serde(default)]
@@ -656,6 +666,15 @@ pub fn run(req: Request) -> Result<Value> {
             replace_original,
         } => edit(&path, &password, &output, replace_original, |doc| {
             crate::annotate::annotate(doc, &items)
+        }),
+        Request::AddTextLayer {
+            path,
+            password,
+            output,
+            pages,
+            replace_original,
+        } => edit(&path, &password, &output, replace_original, |doc| {
+            crate::ocr::add_text_layer(doc, &pages)
         }),
         Request::Redact {
             path,

@@ -382,11 +382,35 @@ struct ToWordTool: View {
         guard let e = single.entry else { return }
         let type: UTType = format == "docx" ? (UTType(filenameExtension: "docx") ?? .data) : .plainText
         guard let out = model.saveLocation(suggest: Naming.stem(of: e.name) + "." + format, next: e.url, type: type) else { return }
-        var request: [String: Any] = ["op": "exportText", "path": e.url.path, "output": out.path, "format": format]
-        PageChoice.add(pages, to: &request)
-        if let p = e.password { request["password"] = p }
+        let all = pages.trimmingCharacters(in: .whitespaces).isEmpty ? Array(1...max(e.pages, 1)) : PageRanges.pages(pages, count: e.pages)
+        // Scanned pages have no text of their own: they're read with text recognition first.
+        let scanned = TextRecognition.pagesWithoutText(e.url, password: e.password, among: all)
+        let typed = pages.trimmingCharacters(in: .whitespaces), format = format, temp = model.tempFile("pdf")
         Task {
-            if await model.work({ try await Engine.runAsync(request) }) != nil { model.showSaved([out]) }
+            let read = await model.work { () async throws -> Bool in
+                var source = e.url, password = e.password, recognised = false
+                if !scanned.isEmpty {
+                    do {
+                        try await TextRecognition.searchableCopy(source, password: password, pages: scanned, output: temp)
+                        source = temp
+                        password = nil
+                        recognised = true
+                    } catch let error as EngineError where error.code == "noTextFound" {
+                        // Blank pages, or pictures with no words: take what text there is.
+                    }
+                }
+                var request: [String: Any] = ["op": "exportText", "path": source.path, "output": out.path, "format": format]
+                if !typed.isEmpty { request["pages"] = typed }
+                if let password { request["password"] = password }
+                _ = try await Engine.runAsync(request)
+                return recognised
+            }
+            guard let read else { return }
+            if read {
+                model.show(Banner(text: model.t("common.saved", ["name": out.lastPathComponent]), note: model.t("toWord.readScans"), reveal: [out]))
+            } else {
+                model.showSaved([out])
+            }
         }
     }
 }

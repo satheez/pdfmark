@@ -159,6 +159,20 @@ enum SelfTest {
             check("pdf to text", text.contains("Annual report 2026"), "\(text.count) characters")
         }
 
+        // Text recognition: a page saved as a picture, then read back with Vision.
+        if let doc = PDFDocument(url: report), let page = doc.page(at: 0), let img = Rendering.image(page, scale: 150 / 72),
+           Rendering.write(img, to: f("report-scan.png"), jpeg: false, dpi: 150),
+           run("scan of the report", ["op": "imagesToPdf", "images": [f("report-scan.png").path], "output": f("report-scan.pdf").path,
+                                      "layout": ["pageSize": "fit", "margin": 0]]) != nil,
+           let scanned = PDFDocument(url: f("report-scan.pdf"))?.page(at: 0) {
+            let words = TextRecognition.words(scanned)
+            if run("recognise text", ["op": "addTextLayer", "path": f("report-scan.pdf").path, "output": f("report-searchable.pdf").path,
+                                      "pages": [["page": 1, "words": words]]]) != nil {
+                let text = (try? Engine.run(["op": "text", "path": f("report-searchable.pdf").path]))?.list("pages").first?["text"] as? String ?? ""
+                check("recognise text", text.contains("Annual") && text.contains("report"), "\(words.count) words")
+            }
+        }
+
         // Annotations come back as PDFKit annotations.
         if run("annotate", ["op": "annotate", "path": report.path, "output": f("annotated.pdf").path, "items": [
             ["page": 1, "kind": "highlight", "x": 40, "y": 110, "width": 300, "height": 20],

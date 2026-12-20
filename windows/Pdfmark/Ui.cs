@@ -125,6 +125,7 @@ public static class Ui
         "pageNumbers" => "\uE8EF",
         "crop" => "\uE7A8",
         "toWord" => "\uE8A5",
+        "ocr" => "\uE8D3",
         _ => "\uE8A5",
     };
 }

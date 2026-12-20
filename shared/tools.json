@@ -14,6 +14,7 @@
     { "id": "crop", "accepts": ["pdf"], "multiple": false, "suffix": "-cropped", "color": "#65A30D" },
     { "id": "imagesToPdf", "accepts": ["image"], "multiple": true, "suffix": "", "color": "#CA8A04" },
     { "id": "pdfToImages", "accepts": ["pdf"], "multiple": false, "suffix": "", "color": "#9333EA" },
+    { "id": "ocr", "accepts": ["pdf"], "multiple": false, "suffix": "-searchable", "color": "#0284C7" },
     { "id": "toWord", "accepts": ["pdf"], "multiple": false, "suffix": "", "color": "#1D4ED8" },
     { "id": "protect", "accepts": ["pdf"], "multiple": false, "suffix": "-locked", "color": "#DC2626" },
     { "id": "batch", "accepts": [], "multiple": false, "suffix": "", "color": "#475569" }

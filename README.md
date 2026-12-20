@@ -91,7 +91,8 @@ For **iPhone photos (HEIC)** in Pictures to PDF, install the free **HEIF Image E
 | **Fill in** | Fills a PDF's form fields: text boxes, check boxes and choices. On a PDF without a form, type text anywhere on the page. |
 | **Pictures to PDF** | Photos and scans into one PDF, on A4, Letter or the picture's own size, with a margin if you want one. |
 | **PDF to pictures** | Saves pages as PNG or JPEG, at 72, 150 or 300 dpi. |
-| **PDF to Word** | Takes the text out as a Word document (.docx) or plain text, with a paragraph for each line and a page break for each page. The layout and pictures aren't kept. |
+| **Recognise text** | Makes scanned pages searchable and copyable, with your computer's own text recognition. The pages look the same; their words are added as invisible text. |
+| **PDF to Word** | Takes the text out as a Word document (.docx) or plain text, with a paragraph for each line and a page break for each page. Scanned pages are read with text recognition first. The layout and pictures aren't kept. |
 | **Password** | Locks a PDF with a password (AES-256), or removes the password from one you can open. |
 | **Batch** | Compresses, locks or saves as pictures every PDF in a folder. |
 
@@ -144,8 +145,11 @@ Yes. Text you add when signing or filling in can be in any language, including T
 **Can it convert to Word?**
 Yes, the text: **PDF to Word** saves the words and paragraphs as a .docx or plain text file. The page layout, tables and pictures aren't kept.
 
-**Can it make scanned text searchable (OCR), or turn Word, Excel or PowerPoint files into PDFs?**
-Not yet. Both are planned for a later version. A scanned page has no text to take until then.
+**Can it make scanned text searchable (OCR)?**
+Yes. **Recognise text** reads scanned pages with your computer's own text recognition (Vision on a Mac, Windows' OCR on Windows), so nothing is uploaded. Which languages it reads depends on your computer; on Windows, add a language with text recognition in **Settings > Time & language** if it says none is set up.
+
+**Can it turn Word, Excel or PowerPoint files into PDFs?**
+Not yet. It's planned for a later version.
 
 **Does Redact really remove the text?**
 Yes. Each page with black boxes is replaced by a picture of the page with the boxes on it, and its old text, comments and form fields are taken out of the file. Pages without boxes keep their text.
