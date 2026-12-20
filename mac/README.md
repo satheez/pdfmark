@@ -1,7 +1,8 @@
 # Pdfmark for Mac
 
 SwiftUI app for macOS 14 and later. PDF pages are drawn by macOS's own PDF engine (PDFKit); every
-job that changes a file (merge, split, organise, compress, sign, fill, passwords) runs in the shared
+job that changes a file (merge, split, organise, compress, sign, fill, annotate, redact, watermark,
+page numbers, crop, PDF to Word, passwords) runs in the shared
 Rust engine in `../core`, the same one the Windows app uses.
 
 ```sh

@@ -1,6 +1,6 @@
 [package]
 name = "pdfmark-core"
-description = "Pdfmark's PDF engine: merge, split, organise, compress, sign, fill forms, images to PDF and passwords, shared by the Mac and Windows apps."
+description = "Pdfmark's PDF engine: merge, split, organise, compress, sign, fill forms, annotate, redact, watermark, page numbers, crop, PDF to Word, images to PDF and passwords, shared by the Mac and Windows apps."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

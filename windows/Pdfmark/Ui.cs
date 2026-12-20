@@ -119,6 +119,12 @@ public static class Ui
         "pdfToImages" => "\uE91B",
         "protect" => "\uE72E",
         "batch" => "\uE8B7",
+        "annotate" => "\uE7E6",
+        "redact" => "\uED1A",
+        "watermark" => "\uEB42",
+        "pageNumbers" => "\uE8EF",
+        "crop" => "\uE7A8",
+        "toWord" => "\uE8A5",
         _ => "\uE8A5",
     };
 }

@@ -180,6 +180,12 @@ enum ToolIcon {
         case "pdfToImages": return "photo.stack"
         case "protect": return "lock.doc"
         case "batch": return "folder.badge.gearshape"
+        case "annotate": return "highlighter"
+        case "redact": return "eye.slash"
+        case "watermark": return "drop"
+        case "pageNumbers": return "number"
+        case "crop": return "crop"
+        case "toWord": return "doc.text"
         default: return "doc"
         }
     }

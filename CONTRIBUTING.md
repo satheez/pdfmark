@@ -4,7 +4,7 @@
 
 | Folder | What's in it |
 | --- | --- |
-| `core/` | The PDF engine, in Rust, built on lopdf: merge, split, organise, compress, stamp (signatures and text), forms, pictures to PDF, passwords and search. Both apps call it through a small C interface (`core/include/pdfmark.h`) that takes and returns JSON. |
+| `core/` | The PDF engine, in Rust, built on lopdf: merge, split, organise, compress, stamp (signatures and text), forms, pictures to PDF, passwords, search, watermarks, page numbers, crop, annotations, redaction and PDF to Word. Both apps call it through a small C interface (`core/include/pdfmark.h`) that takes and returns JSON. |
 | `cli/` | `pdfmark`, a command-line tool around the engine, for testing and scripts |
 | `shared/` | What both apps use: the tools and their options (`tools.json`), text in English and Tamil (`strings/`), and test cases (`tests/`) |
 | `mac/` | The Mac app: Swift and SwiftUI, built with Swift Package Manager. It links the engine as a static library and draws pages with PDFKit. |

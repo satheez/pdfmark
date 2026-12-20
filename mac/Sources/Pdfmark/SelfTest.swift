@@ -132,6 +132,55 @@ enum SelfTest {
             check("pdf to pictures", Rendering.write(img, to: out, jpeg: false, dpi: 150) && img.width == Int((595 * 150 / 72.0).rounded()), "\(img.width)×\(img.height)")
         }
 
+        // Watermark, page numbers and crop.
+        if run("watermark", ["op": "watermark", "path": report.path, "output": f("watermarked.pdf").path, "text": "DRAFT", "tile": true]) != nil {
+            let text = PDFDocument(url: f("watermarked.pdf"))?.page(at: 4)?.string ?? ""
+            check("watermark", text.contains("DRAFT"), "page 5 text has the watermark")
+        }
+        if run("page numbers", ["op": "pageNumbers", "path": report.path, "output": f("numbered.pdf").path, "pages": "2-",
+                                "format": "{n} / {total}", "position": "bottomRight"]) != nil {
+            let doc = PDFDocument(url: f("numbered.pdf"))
+            let first = doc?.page(at: 0)?.string ?? "", second = doc?.page(at: 1)?.string ?? ""
+            check("page numbers", second.contains("1 / 4") && !first.contains("/ 4"), "page 2 shows 1 / 4")
+        }
+        if run("crop", ["op": "crop", "path": report.path, "output": f("cropped.pdf").path, "left": 72, "top": 36, "pages": "1"]) != nil {
+            let doc = PDFDocument(url: f("cropped.pdf"))
+            let a = doc?.page(at: 0)?.bounds(for: .cropBox).size ?? .zero, b = doc?.page(at: 1)?.bounds(for: .cropBox).size ?? .zero
+            check("crop", abs(a.width - 523) < 1 && abs(a.height - 806) < 1 && abs(b.width - 595) < 1, "page 1 is \(Int(a.width))×\(Int(a.height))")
+        }
+
+        // PDF to Word and text.
+        if run("pdf to word", ["op": "exportText", "path": report.path, "output": f("report.docx").path, "format": "docx"]) != nil {
+            let head = (try? Data(contentsOf: f("report.docx")))?.prefix(2)
+            check("pdf to word", head == Data("PK".utf8), "a zip-based .docx")
+        }
+        if run("pdf to text", ["op": "exportText", "path": report.path, "output": f("report.txt").path, "format": "txt", "pages": "1"]) != nil {
+            let text = (try? String(contentsOf: f("report.txt"), encoding: .utf8)) ?? ""
+            check("pdf to text", text.contains("Annual report 2026"), "\(text.count) characters")
+        }
+
+        // Annotations come back as PDFKit annotations.
+        if run("annotate", ["op": "annotate", "path": report.path, "output": f("annotated.pdf").path, "items": [
+            ["page": 1, "kind": "highlight", "x": 40, "y": 110, "width": 300, "height": 20],
+            ["page": 1, "kind": "rectangle", "x": 300, "y": 300, "width": 120, "height": 80],
+            ["page": 1, "kind": "ink", "strokes": [[[100, 400], [140, 420], [180, 400]]]],
+            ["page": 1, "kind": "note", "x": 500, "y": 60, "text": "சரிபார்க்கவும் – please check"],
+        ]]) != nil {
+            let annots = PDFDocument(url: f("annotated.pdf"))?.page(at: 0)?.annotations ?? []
+            let types = annots.compactMap(\.type)
+            let note = annots.first { $0.type == "Text" }?.contents ?? ""
+            check("annotate", types.count == 4 && note.hasPrefix("சரிபார்க்கவும்"), types.joined(separator: ", "))
+        }
+
+        // Redaction: the page becomes a picture with no text left on it.
+        if let doc = PDFDocument(url: report), let page = doc.page(at: 0),
+           let png = Redaction.png(page, boxes: [CGRect(x: 30, y: 100, width: 400, height: 40)]), (try? png.write(to: f("redact-page.png"))) != nil,
+           run("redact", ["op": "redact", "path": report.path, "output": f("redacted.pdf").path, "pages": [["page": 1, "image": f("redact-page.png").path]]]) != nil {
+            let out = PDFDocument(url: f("redacted.pdf"))
+            let first = out?.page(at: 0)?.string ?? "", second = out?.page(at: 1)?.string ?? ""
+            check("redact", out?.pageCount == 5 && !first.contains("Annual") && second.contains("Chapter"), "page 1 has \(first.count) characters of text")
+        }
+
         // Passwords.
         if run("protect", ["op": "protect", "path": report.path, "output": f("locked.pdf").path, "userPassword": "kural 1330"]) != nil {
             check("protect", pages(f("locked.pdf")) == -2 && pages(f("locked.pdf"), password: "kural 1330") == 5, "macOS asks for the password and it opens")

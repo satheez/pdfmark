@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/mac-home.png" alt="Pdfmark on a Mac: the home screen with the ten tools and recent files" width="900">
+  <img src="docs/images/mac-home.png" alt="Pdfmark on a Mac: the home screen with the tools and recent files" width="900">
 </p>
 
 ## What is Pdfmark?
@@ -81,11 +81,17 @@ For **iPhone photos (HEIC)** in Pictures to PDF, install the free **HEIF Image E
 | **Merge** | Joins PDFs and pictures into one PDF. Drag to change the order, and take only some pages of a file if you like. |
 | **Split** | One file per page range (for example `1-3, 5, 8-`), every few pages, every page on its own, or chosen pages into one file. |
 | **Organise pages** | Turn, delete, copy and reorder pages by dragging, add blank pages, or insert pages from another PDF. |
+| **Annotate** | Highlight, underline and strike out text, draw rectangles, ovals and freehand lines, and add sticky notes. They're saved as real comments, so other PDF readers can show, move or delete them. |
 | **Compress** | High quality, Balanced or Smallest, or **fit under a size** in MB for portals with an upload limit. Shows the size before and after. Text and drawings stay sharp; only pictures are made smaller. |
 | **Sign** | Draw, type or import your signature, put it on any page and drag it into place. Add text and today's date too. Saved signatures are kept encrypted on your computer. |
+| **Redact** | Black out names, numbers or anything else you drag over. Pages with black boxes are saved as pictures, so the hidden text can't be copied, searched or recovered. |
+| **Watermark** | Text or a picture, once in the middle or all over the page, straight or diagonal, as faint or strong as you like. Tamil text works too. |
+| **Page numbers** | "1", "1 / 12", "Page 1 of 12" or your own header or footer text, in any corner or the middle, starting at any number, and skipping a cover page if you like. |
+| **Crop** | Trims margins off every page, or only the pages you choose. Only what's shown changes, so nothing on the page is lost. |
 | **Fill in** | Fills a PDF's form fields: text boxes, check boxes and choices. On a PDF without a form, type text anywhere on the page. |
 | **Pictures to PDF** | Photos and scans into one PDF, on A4, Letter or the picture's own size, with a margin if you want one. |
 | **PDF to pictures** | Saves pages as PNG or JPEG, at 72, 150 or 300 dpi. |
+| **PDF to Word** | Takes the text out as a Word document (.docx) or plain text, with a paragraph for each line and a page break for each page. The layout and pictures aren't kept. |
 | **Password** | Locks a PDF with a password (AES-256), or removes the password from one you can open. |
 | **Batch** | Compresses, locks or saves as pictures every PDF in a folder. |
 
@@ -135,8 +141,14 @@ No. It can only remove a password from a PDF you can open.
 **Can I add text in Tamil?**
 Yes. Text you add when signing or filling in can be in any language, including Tamil.
 
-**Can it make scanned text searchable (OCR), or convert to Word?**
-Not yet. Both are planned for a later version.
+**Can it convert to Word?**
+Yes, the text: **PDF to Word** saves the words and paragraphs as a .docx or plain text file. The page layout, tables and pictures aren't kept.
+
+**Can it make scanned text searchable (OCR), or turn Word, Excel or PowerPoint files into PDFs?**
+Not yet. Both are planned for a later version. A scanned page has no text to take until then.
+
+**Does Redact really remove the text?**
+Yes. Each page with black boxes is replaced by a picture of the page with the boxes on it, and its old text, comments and form fields are taken out of the file. Pages without boxes keep their text.
 
 ## For developers
 
@@ -144,7 +156,7 @@ Pdfmark is one repository with a shared engine and two native apps.
 
 | Folder | What's in it |
 | --- | --- |
-| `core/` | The PDF engine, in Rust: merge, split, organise, compress, stamp, forms, pictures, passwords and search. Both apps call it through a small C interface (`core/include/pdfmark.h`) that takes and returns JSON. |
+| `core/` | The PDF engine, in Rust: merge, split, organise, compress, stamp, forms, pictures, passwords, search, watermarks, page numbers, crop, annotations, redaction and PDF to Word. Both apps call it through a small C interface (`core/include/pdfmark.h`) that takes and returns JSON. |
 | `cli/` | `pdfmark`, a command-line tool around the engine, for testing and scripts |
 | `shared/` | What both apps use: the tools (`tools.json`), text in English and Tamil (`strings/`), and test cases (`tests/`) |
 | `mac/` | The Mac app: Swift and SwiftUI, with PDFKit for drawing pages |

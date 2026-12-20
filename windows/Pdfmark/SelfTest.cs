@@ -147,6 +147,50 @@ public static class SelfTest
             PdfRender.Save(picture, png, false, 150);
             Check("pdf to pictures", File.Exists(png) && picture.PixelWidth == (int)Math.Round(595 * 150 / 72.0), $"{picture.PixelWidth}×{picture.PixelHeight}");
 
+            // Watermark, page numbers and crop, read back by the engine.
+            string PageText(string path, int page) =>
+                Engine.Run(new JsonObject { ["op"] = "text", ["path"] = path, ["pages"] = new JsonArray(page) })["pages"]![0]!["text"]!.GetValue<string>();
+            if (Run("watermark", new JsonObject { ["op"] = "watermark", ["path"] = report, ["output"] = F("watermarked.pdf"), ["text"] = "DRAFT", ["tile"] = true }) != null)
+                Check("watermark", PageText(F("watermarked.pdf"), 5).Contains("DRAFT") && await Pages(F("watermarked.pdf")) == 5, "page 5 text has the watermark");
+            if (Run("page numbers", new JsonObject { ["op"] = "pageNumbers", ["path"] = report, ["output"] = F("numbered.pdf"), ["pages"] = "2-", ["format"] = "{n} / {total}", ["position"] = "bottomRight" }) != null)
+                Check("page numbers", PageText(F("numbered.pdf"), 2).Contains("1 / 4") && !PageText(F("numbered.pdf"), 1).Contains("/ 4") && await Pages(F("numbered.pdf")) == 5, "page 2 shows 1 / 4");
+            if (Run("crop", new JsonObject { ["op"] = "crop", ["path"] = report, ["output"] = F("cropped.pdf"), ["left"] = 72, ["top"] = 36, ["pages"] = "1" }) != null)
+            {
+                var cropped = PdfInfo.Read(F("cropped.pdf"));
+                var (cw, ch, _) = cropped.Sizes[0];
+                Check("crop", Math.Abs(cw - 523) < 1 && Math.Abs(ch - 806) < 1 && Math.Abs(cropped.Sizes[1].Width - 595) < 1 && await Pages(F("cropped.pdf")) == 5, $"page 1 is {cw:0}×{ch:0}");
+            }
+
+            // PDF to Word and text.
+            if (Run("pdf to word", new JsonObject { ["op"] = "exportText", ["path"] = report, ["output"] = F("report.docx"), ["format"] = "docx" }) != null)
+            {
+                var head = File.ReadAllBytes(F("report.docx")).Take(2).ToArray();
+                Check("pdf to word", head.SequenceEqual("PK"u8.ToArray()), "a zip-based .docx");
+            }
+            if (Run("pdf to text", new JsonObject { ["op"] = "exportText", ["path"] = report, ["output"] = F("report.txt"), ["format"] = "txt", ["pages"] = "1" }) != null)
+            {
+                var text = File.ReadAllText(F("report.txt"));
+                Check("pdf to text", text.Contains("Annual report 2026"), $"{text.Length} characters");
+            }
+
+            // Annotations: the file still opens in Windows' reader.
+            var marks = new JsonArray(
+                new JsonObject { ["page"] = 1, ["kind"] = "highlight", ["x"] = 40, ["y"] = 110, ["width"] = 300, ["height"] = 20 },
+                new JsonObject { ["page"] = 1, ["kind"] = "rectangle", ["x"] = 300, ["y"] = 300, ["width"] = 120, ["height"] = 80 },
+                new JsonObject { ["page"] = 1, ["kind"] = "ink", ["strokes"] = new JsonArray(new JsonArray(new JsonArray(100, 400), new JsonArray(140, 420), new JsonArray(180, 400))) },
+                new JsonObject { ["page"] = 1, ["kind"] = "note", ["x"] = 500, ["y"] = 60, ["text"] = "சரிபார்க்கவும் – please check" });
+            if (Run("annotate", new JsonObject { ["op"] = "annotate", ["path"] = report, ["output"] = F("annotated.pdf"), ["items"] = marks }) is { } annotated)
+                Check("annotate", annotated["changed"]?.GetValue<int>() == 4 && await Pages(F("annotated.pdf")) == 5, "4 comments, and Windows opens it");
+
+            // Redaction: the page becomes a picture with no text left on it.
+            var redactDoc = await PdfRender.Open(report, null);
+            File.WriteAllBytes(F("redact-page.png"), await EditorPage.RedactedPng(redactDoc, 0, (595, 842), [new System.Windows.Rect(30, 100, 400, 40)]));
+            if (Run("redact", new JsonObject { ["op"] = "redact", ["path"] = report, ["output"] = F("redacted.pdf"), ["pages"] = new JsonArray(new JsonObject { ["page"] = 1, ["image"] = F("redact-page.png") }) }) != null)
+            {
+                var first = PageText(F("redacted.pdf"), 1);
+                Check("redact", first.Trim().Length == 0 && PageText(F("redacted.pdf"), 2).Contains("Our year") && await Pages(F("redacted.pdf")) == 5, $"page 1 has {first.Trim().Length} characters of text");
+            }
+
             // Passwords.
             if (Run("protect", new JsonObject { ["op"] = "protect", ["path"] = report, ["output"] = F("locked.pdf"), ["userPassword"] = "kural 1330" }) != null)
             {

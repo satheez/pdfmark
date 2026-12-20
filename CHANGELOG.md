@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Six new tools, on Mac and Windows.
+
+- Annotate: highlight, underline and strike out, rectangles, ovals, a freehand pen and sticky notes, saved as real PDF comments.
+- Redact: black out parts of pages for good. Pages with black boxes become pictures, and their old text, comments and form fields leave the file.
+- Watermark: text or a picture, once or all over the page, straight or diagonal, with its strength and size. Tamil text works too.
+- Page numbers: six positions, several formats or your own header or footer text, any starting number, and only the pages you choose.
+- Crop: trim margins off all pages or chosen ones, in millimetres.
+- PDF to Word: the text as a Word document (.docx) or plain text.
+
 ## 0.1.0 (2026-12-19)
 
 The first version, for Mac and Windows.
