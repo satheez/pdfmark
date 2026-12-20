@@ -2,9 +2,13 @@
 //! by the `pdfmark` command-line tool. Everything runs on the person's own computer; nothing is
 //! uploaded anywhere.
 
+pub mod annotate;
 pub mod assemble;
 pub mod compress;
+pub mod crop;
+pub mod draw;
 pub mod error;
+pub mod export;
 pub mod ffi;
 pub mod forms;
 pub mod images;
@@ -13,7 +17,9 @@ pub mod ops;
 pub mod page;
 pub mod protect;
 pub mod ranges;
+pub mod redact;
 pub mod stamp;
+pub mod watermark;
 
 pub use error::{Error, Result};
 pub use ops::{run, run_json, Request};
@@ -28,7 +34,8 @@ pub fn about() -> Value {
         "ok": true,
         "version": VERSION,
         "ops": ["info", "text", "search", "parseRanges", "merge", "split", "organise", "compress", "stamp",
-                "formFields", "fillForm", "imagesToPdf", "protect", "unprotect"],
+                "formFields", "fillForm", "imagesToPdf", "protect", "unprotect", "watermark", "pageNumbers", "crop",
+                "exportText", "annotate", "redact"],
         "images": ["jpeg", "png", "webp", "tiff", "bmp", "gif"],
         "libraries": { "pdf": "lopdf", "jpeg": "mozjpeg", "images": "image" }
     })

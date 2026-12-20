@@ -177,6 +177,64 @@ pub enum Request {
         #[serde(default)]
         replace_original: bool,
     },
+    Watermark {
+        path: String,
+        #[serde(default)]
+        password: Option<String>,
+        output: String,
+        #[serde(default)]
+        replace_original: bool,
+        #[serde(flatten)]
+        options: crate::watermark::Watermark,
+    },
+    PageNumbers {
+        path: String,
+        #[serde(default)]
+        password: Option<String>,
+        output: String,
+        #[serde(default)]
+        replace_original: bool,
+        #[serde(flatten)]
+        options: crate::watermark::PageNumbers,
+    },
+    Crop {
+        path: String,
+        #[serde(default)]
+        password: Option<String>,
+        output: String,
+        #[serde(default)]
+        replace_original: bool,
+        #[serde(flatten)]
+        options: crate::crop::Crop,
+    },
+    /// The text of the pages as a Word document ("docx") or plain text ("txt").
+    ExportText {
+        path: String,
+        #[serde(default)]
+        password: Option<String>,
+        output: String,
+        format: String,
+        #[serde(default)]
+        pages: Option<String>,
+    },
+    Annotate {
+        path: String,
+        #[serde(default)]
+        password: Option<String>,
+        output: String,
+        items: Vec<crate::annotate::Annotation>,
+        #[serde(default)]
+        replace_original: bool,
+    },
+    Redact {
+        path: String,
+        #[serde(default)]
+        password: Option<String>,
+        output: String,
+        pages: Vec<crate::redact::RedactedPage>,
+        #[serde(default)]
+        replace_original: bool,
+    },
 }
 
 const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp", "gif"];
@@ -565,7 +623,81 @@ pub fn run(req: Request) -> Result<Value> {
             let bytes = io::save(&mut doc, &output, Packing::Plain)?;
             Ok(json!({ "ok": true, "output": output, "bytes": bytes, "inputBytes": file_size(&path) }))
         }
+        Request::Watermark {
+            path,
+            password,
+            output,
+            replace_original,
+            options,
+        } => edit(&path, &password, &output, replace_original, |doc| {
+            crate::watermark::watermark(doc, &options)
+        }),
+        Request::PageNumbers {
+            path,
+            password,
+            output,
+            replace_original,
+            options,
+        } => edit(&path, &password, &output, replace_original, |doc| {
+            crate::watermark::page_numbers(doc, &options)
+        }),
+        Request::Crop {
+            path,
+            password,
+            output,
+            replace_original,
+            options,
+        } => edit(&path, &password, &output, replace_original, |doc| crate::crop::crop(doc, &options)),
+        Request::Annotate {
+            path,
+            password,
+            output,
+            items,
+            replace_original,
+        } => edit(&path, &password, &output, replace_original, |doc| {
+            crate::annotate::annotate(doc, &items)
+        }),
+        Request::Redact {
+            path,
+            password,
+            output,
+            pages,
+            replace_original,
+        } => edit(&path, &password, &output, replace_original, |doc| {
+            crate::redact::redact(doc, &pages)
+        }),
+        Request::ExportText {
+            path,
+            password,
+            output,
+            format,
+            pages,
+        } => {
+            io::check_output(&output, &[path.as_str()], false)?;
+            let doc = io::open(&path, pw(&password))?;
+            let chosen = crate::draw::chosen_pages(&doc, pages.as_deref())?;
+            let bytes = crate::export::export(&doc, &chosen, &format)?;
+            let written = io::write_atomic(&output, &bytes)?;
+            Ok(json!({ "ok": true, "output": output, "bytes": written, "pages": chosen.len(), "passwordRemoved": doc.was_encrypted() }))
+        }
     }
+}
+
+/// Opens a PDF, changes it, and saves the result as a new file. `change` returns how many pages
+/// or items it changed.
+fn edit(
+    path: &str,
+    password: &Option<String>,
+    output: &str,
+    replace_original: bool,
+    change: impl FnOnce(&mut lopdf::Document) -> Result<usize>,
+) -> Result<Value> {
+    io::check_output(output, &[path], replace_original)?;
+    let mut doc = io::open(path, pw(password))?;
+    let changed = change(&mut doc)?;
+    let decrypted = doc.was_encrypted();
+    let bytes = io::save(&mut doc, output, Packing::Plain)?;
+    Ok(json!({ "ok": true, "output": output, "bytes": bytes, "changed": changed, "passwordRemoved": decrypted }))
 }
 
 fn label(a: u32, b: u32) -> String {
