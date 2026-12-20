@@ -20,6 +20,7 @@ struct PagesOption: View {
     }
 }
 
+@MainActor
 enum PageChoice {
     static func valid(_ text: String, _ entry: FileEntry?) -> Bool {
         guard let entry else { return false }
@@ -37,7 +38,7 @@ enum PageChoice {
     }
 
     /// Asks where to save, then runs one engine request that writes a changed copy of the PDF.
-    @MainActor static func saveCopy(model: AppModel, entry e: FileEntry, tool: String, request: [String: Any]) {
+    static func saveCopy(model: AppModel, entry e: FileEntry, tool: String, request: [String: Any]) {
         guard let out = model.saveLocation(suggest: model.suggestedName(for: e.url, tool: tool), next: e.url) else { return }
         var request = request
         request["path"] = e.url.path

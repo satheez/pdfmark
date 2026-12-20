@@ -320,7 +320,7 @@ public sealed class EditorPage : SinglePdfTool
             var selectedNow = selectedId == item.Id;
             var box = new Border
             {
-                Width = Math.Max(1, r.Width * scale), Height = Math.Max(1, r.Height * scale), Child = Content(item), Cursor = Cursors.SizeAll,
+                Width = Math.Max(1, r.Width * scale), Height = Math.Max(1, r.Height * scale), Child = Look(item), Cursor = Cursors.SizeAll,
                 BorderThickness = new Thickness(selectedNow ? 1.5 : 0), BorderBrush = Ui.Res("BrandPinkBrush"), Background = Brushes.Transparent,
                 IsHitTestVisible = drawTool == "select" && !isDraft,
             };
@@ -347,7 +347,7 @@ public sealed class EditorPage : SinglePdfTool
     }
 
     /// <summary>How an item looks on the page.</summary>
-    UIElement Content(Placed item)
+    UIElement Look(Placed item)
     {
         var r = item.Rect;
         var brush = new SolidColorBrush(item.Color);
