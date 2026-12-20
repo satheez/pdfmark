@@ -280,9 +280,38 @@ public sealed class ToWordPage : PagesTool
         if (Entry is not { } e) return;
         var output = App.SaveAs(Naming.Stem(e.Name) + "." + format, e.Path, format);
         if (output == null) return;
-        var request = new JsonObject { ["op"] = "exportText", ["path"] = e.Path, ["output"] = output, ["format"] = format };
-        if (!AllPages) request["pages"] = PagesBox.Text.Trim();
-        if (e.Password != null) request["password"] = e.Password;
-        if (await App.Work(() => Engine.RunAsync(request)) != null) App.ShowSaved([output]);
+        var all = AllPages ? Enumerable.Range(1, Math.Max(e.Pages, 1)).ToList() : PageRanges.Pages(PagesBox.Text, e.Pages);
+        // Scanned pages have no text of their own: they're read with text recognition first, where
+        // Windows has it.
+        List<int> scanned = TextRecognition.Recogniser() != null ? TextRecognition.PagesWithoutText(e.Path, e.Password, all) : [];
+        var typed = PagesBox.Text.Trim();
+        var temp = App.TempFile("pdf");
+        var recognised = false;
+        var a = await App.Work(async () =>
+        {
+            string source = e.Path;
+            string? password = e.Password;
+            if (scanned.Count > 0)
+            {
+                try
+                {
+                    await TextRecognition.SearchableCopy(source, password, scanned, temp);
+                    source = temp;
+                    password = null;
+                    recognised = true;
+                }
+                catch (EngineException x) when (x.Code == "noTextFound")
+                {
+                    // Blank pages, or pictures with no words: take what text there is.
+                }
+            }
+            var request = new JsonObject { ["op"] = "exportText", ["path"] = source, ["output"] = output, ["format"] = format };
+            if (typed.Length > 0) request["pages"] = typed;
+            if (password != null) request["password"] = password;
+            return await Engine.RunAsync(request);
+        });
+        if (a == null) return;
+        if (recognised) App.Show(new Banner(App.T("common.saved", ("name", Path.GetFileName(output))), App.T("toWord.readScans"), [output]));
+        else App.ShowSaved([output]);
     }
 }

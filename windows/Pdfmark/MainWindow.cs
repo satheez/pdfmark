@@ -89,6 +89,7 @@ public sealed class MainWindow : Window
             "pageNumbers" => new PageNumbersPage(app),
             "crop" => new CropPage(app),
             "toWord" => new ToWordPage(app),
+            "ocr" => new OcrPage(app),
             "imagesToPdf" => new ImagesPage(app),
             "pdfToImages" => new ToImagesPage(app),
             "protect" => new ProtectPage(app),

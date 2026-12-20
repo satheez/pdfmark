@@ -186,6 +186,7 @@ enum ToolIcon {
         case "pageNumbers": return "number"
         case "crop": return "crop"
         case "toWord": return "doc.text"
+        case "ocr": return "text.viewfinder"
         default: return "doc"
         }
     }

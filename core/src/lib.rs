@@ -13,6 +13,7 @@ pub mod ffi;
 pub mod forms;
 pub mod images;
 pub mod io;
+pub mod ocr;
 pub mod ops;
 pub mod page;
 pub mod protect;
@@ -35,7 +36,7 @@ pub fn about() -> Value {
         "version": VERSION,
         "ops": ["info", "text", "search", "parseRanges", "merge", "split", "organise", "compress", "stamp",
                 "formFields", "fillForm", "imagesToPdf", "protect", "unprotect", "watermark", "pageNumbers", "crop",
-                "exportText", "annotate", "redact"],
+                "exportText", "annotate", "redact", "addTextLayer"],
         "images": ["jpeg", "png", "webp", "tiff", "bmp", "gif"],
         "libraries": { "pdf": "lopdf", "jpeg": "mozjpeg", "images": "image" }
     })

@@ -20,6 +20,7 @@ struct ToolView: View {
         case "pageNumbers": PageNumbersTool()
         case "crop": CropTool()
         case "toWord": ToWordTool()
+        case "ocr": OcrTool()
         case "imagesToPdf": ImagesTool()
         case "pdfToImages": ToImagesTool()
         case "protect": ProtectTool()

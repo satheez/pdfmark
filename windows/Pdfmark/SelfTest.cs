@@ -173,6 +173,26 @@ public static class SelfTest
                 Check("pdf to text", text.Contains("Annual report 2026"), $"{text.Length} characters");
             }
 
+            // Text recognition: a page saved as a picture, then read back with Windows' engine, where the
+            // machine has a language with text recognition.
+            if (TextRecognition.Recogniser() == null) Note("– recognise text: skipped, no text recognition language on this machine");
+            else
+            {
+                var scanDoc = await PdfRender.Open(report, null);
+                PdfRender.Save(await PdfRender.Page(scanDoc, 0, 595 * 150 / 72.0), F("report-scan.png"), false, 150);
+                var scanLayout = new JsonObject { ["pageSize"] = "fit", ["margin"] = 0 };
+                if (Run("scan of the report", new JsonObject { ["op"] = "imagesToPdf", ["images"] = new JsonArray(F("report-scan.png")), ["output"] = F("report-scan.pdf"), ["layout"] = scanLayout }) != null)
+                {
+                    try
+                    {
+                        await TextRecognition.SearchableCopy(F("report-scan.pdf"), null, [1], F("report-searchable.pdf"));
+                        var read = PageText(F("report-searchable.pdf"), 1);
+                        Check("recognise text", read.Contains("Annual") && read.Contains("report"), $"{read.Trim().Length} characters");
+                    }
+                    catch (Exception x) { Check("recognise text", false, x.Message); }
+                }
+            }
+
             // Annotations: the file still opens in Windows' reader.
             var marks = new JsonArray(
                 new JsonObject { ["page"] = 1, ["kind"] = "highlight", ["x"] = 40, ["y"] = 110, ["width"] = 300, ["height"] = 20 },

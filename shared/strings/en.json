@@ -34,6 +34,8 @@
   "tool.protect.about": "Lock a PDF with a password, or unlock it",
   "tool.batch.title": "Batch",
   "tool.batch.about": "Run one job on a whole folder",
+  "tool.ocr.title": "Recognise text",
+  "tool.ocr.about": "Make scans searchable and copyable",
   "tool.annotate.title": "Annotate",
   "tool.annotate.about": "Highlight, underline, draw and add notes",
   "tool.redact.title": "Redact",
@@ -276,9 +278,16 @@
   "crop.save": "Save cropped copy",
   "toWord.docx": "Word document (.docx)",
   "toWord.txt": "Plain text (.txt)",
-  "toWord.note": "Keeps the words and paragraphs, not the layout or pictures. Scanned pages have no text to take.",
+  "toWord.note": "Keeps the words and paragraphs, not the layout or pictures. Scanned pages are read with your computer's text recognition first.",
   "toWord.save": "Save as Word",
   "toWord.saveText": "Save as text",
+
+  "ocr.skip": "Skip pages that already have text",
+  "ocr.note": "Uses your computer's own text recognition, so nothing leaves it. Works best on clear, straight scans. The languages it reads depend on your computer.",
+  "ocr.save": "Make searchable",
+  "error.noOcr": "Text recognition isn't set up on this computer. Add a language with text recognition in Windows Settings, under Time & language.",
+  "ocr.allHaveText": "Every chosen page already has text.",
+  "toWord.readScans": "Scanned pages were read with text recognition first.",
 
   "error.notFound": "The file isn't there any more.",
   "error.readFailed": "The file couldn't be read.",
@@ -297,5 +306,6 @@
   "error.encodeFailed": "A picture couldn't be saved.",
   "error.internal": "Something went wrong inside Pdfmark.",
   "error.cropTooMuch": "That would leave too little of the page.",
-  "error.noText": "These pages have no text to take, only pictures. Scanned pages need text recognition, which Pdfmark doesn't have yet."
+  "error.noText": "These pages have no text to take, only pictures. Scanned pages need text recognition, which Pdfmark doesn't have yet.",
+  "error.noTextFound": "No text was recognised on these pages."
 }
