@@ -529,3 +529,179 @@ fn forms_without_a_form_dictionary_are_found_and_filled() {
         4
     );
 }
+
+/// Every stream in the file, uncompressed, as text, so a test can look for words anywhere in it.
+fn all_stream_text(path: &str) -> String {
+    let doc = Document::load(path).unwrap();
+    let mut out = String::new();
+    for o in doc.objects.values() {
+        if let Ok(s) = o.as_stream() {
+            let bytes = s.decompressed_content().unwrap_or_else(|_| s.content.clone());
+            out.push_str(&String::from_utf8_lossy(&bytes));
+            out.push('\n');
+        }
+    }
+    out
+}
+
+#[test]
+fn watermark_text_and_picture_on_chosen_pages() {
+    let d = dir();
+    let (a, out, pic) = (p(d.path(), "a.pdf"), p(d.path(), "wm.pdf"), p(d.path(), "logo.png"));
+    text_pdf(&a, 3, 90, "Page");
+    let r = ok(json!({"op": "watermark", "path": a, "output": out, "text": "DRAFT", "pages": "1-2", "tile": true}));
+    assert_eq!(r["changed"], 2);
+    let t = page_text(&out, None);
+    assert!(t[0].contains("DRAFT") && t[1].contains("DRAFT") && !t[2].contains("DRAFT"), "{t:?}");
+    // See-through by default.
+    assert!(all_stream_text(&out).contains("/PmGs1 gs"));
+
+    image::RgbaImage::from_fn(200, 100, |x, _| image::Rgba([200, 30, 30, if x % 3 == 0 { 255 } else { 90 }]))
+        .save(&pic)
+        .unwrap();
+    let out2 = p(d.path(), "wm2.pdf");
+    let r = ok(json!({"op": "watermark", "path": a, "output": out2, "image": pic, "angle": 0, "opacity": 1}));
+    assert_eq!(r["changed"], 3);
+    // Tamil needs the app's picture of it.
+    let r = run(json!({"op": "watermark", "path": a, "output": p(d.path(), "x.pdf"), "text": "வரைவு"}));
+    assert_eq!(r["error"], "textNeedsImage");
+    let r = ok(json!({"op": "watermark", "path": a, "output": p(d.path(), "ta.pdf"), "text": "வரைவு", "image": pic}));
+    assert_eq!(r["changed"], 3);
+}
+
+#[test]
+fn page_numbers_skip_a_cover_and_count_on() {
+    let d = dir();
+    let (a, out) = (p(d.path(), "a.pdf"), p(d.path(), "numbered.pdf"));
+    text_pdf(&a, 4, 0, "Chapter");
+    let r = ok(
+        json!({"op": "pageNumbers", "path": a, "output": out, "pages": "2-", "format": "Page {n} of {total}",
+        "position": "bottomRight"}),
+    );
+    assert_eq!(r["changed"], 3);
+    let t = page_text(&out, None);
+    assert!(!t[0].contains("Page"), "{t:?}");
+    assert!(t[1].contains("Page 1 of 3") && t[3].contains("Page 3 of 3"), "{t:?}");
+    let r = run(json!({"op": "pageNumbers", "path": a, "output": p(d.path(), "x.pdf"), "format": "பக்கம் {n}"}));
+    assert_eq!(r["error"], "textNeedsImage");
+}
+
+#[test]
+fn crop_trims_the_shown_sides() {
+    let d = dir();
+    let (a, out) = (p(d.path(), "a.pdf"), p(d.path(), "cropped.pdf"));
+    text_pdf(&a, 2, 90, "Page");
+    // Turned a quarter, the page shows 842 wide and 595 tall.
+    ok(json!({"op": "crop", "path": a, "output": out, "left": 100, "top": 50, "pages": "1"}));
+    let info = ok(json!({"op": "info", "path": out}));
+    assert_eq!(info["pageSizes"][0], json!([742.0, 545.0, 90]));
+    assert_eq!(info["pageSizes"][1], json!([842.0, 595.0, 90]));
+    let r = run(json!({"op": "crop", "path": a, "output": p(d.path(), "x.pdf"), "left": 500, "right": 400}));
+    assert_eq!(r["error"], "cropTooMuch");
+}
+
+#[test]
+fn export_text_to_word_and_plain_text() {
+    let d = dir();
+    let (a, docx, txt) = (p(d.path(), "a.pdf"), p(d.path(), "a.docx"), p(d.path(), "a.txt"));
+    text_pdf(&a, 3, 0, "Line & <more>");
+    ok(json!({"op": "exportText", "path": a, "output": txt, "format": "txt", "pages": "2-3"}));
+    let text = std::fs::read_to_string(&txt).unwrap();
+    assert!(
+        text.contains("Line & <more> 2") && text.contains("Line & <more> 3") && !text.contains("<more> 1"),
+        "{text}"
+    );
+    let r = ok(json!({"op": "exportText", "path": a, "output": docx, "format": "docx"}));
+    assert_eq!(r["pages"], 3);
+    let bytes = std::fs::read(&docx).unwrap();
+    assert_eq!(&bytes[..2], b"PK");
+    // The document part is the last entry; unpack it to check its words.
+    let name = b"word/document.xml";
+    let at = bytes.windows(name.len()).position(|w| w == name).unwrap() + name.len();
+    let mut xml = String::new();
+    use std::io::Read;
+    flate2::read::DeflateDecoder::new(&bytes[at..]).read_to_string(&mut xml).unwrap();
+    assert!(
+        xml.contains("Line &amp; &lt;more&gt; 1") && xml.contains(r#"w:type="page""#),
+        "{xml}"
+    );
+    // A scan has nothing to take.
+    let (scan, jpg) = (p(d.path(), "scan.pdf"), p(d.path(), "scan.jpg"));
+    photo(300, 400).save(&jpg).unwrap();
+    ok(json!({"op": "imagesToPdf", "images": [jpg], "output": scan}));
+    let r = run(json!({"op": "exportText", "path": scan, "output": p(d.path(), "s.txt"), "format": "txt"}));
+    assert_eq!(r["error"], "noText");
+}
+
+#[test]
+fn annotations_go_on_as_real_comments() {
+    let d = dir();
+    let (a, out) = (p(d.path(), "a.pdf"), p(d.path(), "marked.pdf"));
+    text_pdf(&a, 2, 0, "Page");
+    let r = ok(json!({"op": "annotate", "path": a, "output": out, "items": [
+        {"page": 1, "kind": "highlight", "x": 70, "y": 120, "width": 120, "height": 30},
+        {"page": 1, "kind": "underline", "x": 70, "y": 160, "width": 120, "height": 20, "color": "#0000ff"},
+        {"page": 1, "kind": "strikeout", "x": 70, "y": 200, "width": 120, "height": 20},
+        {"page": 1, "kind": "rectangle", "x": 300, "y": 300, "width": 100, "height": 60, "lineWidth": 3},
+        {"page": 2, "kind": "ellipse", "x": 300, "y": 300, "width": 100, "height": 60},
+        {"page": 2, "kind": "ink", "strokes": [[[100, 500], [120, 510], [140, 530]], [[150, 500]]]},
+        {"page": 2, "kind": "note", "x": 400, "y": 100, "text": "சரிபார்க்கவும் – check this"}
+    ]}));
+    assert_eq!(r["changed"], 7);
+    let doc = Document::load(&out).unwrap();
+    let mut kinds = vec![];
+    for (n, id) in doc.get_pages() {
+        let page = doc.get_dictionary(id).unwrap();
+        for a in page.get(b"Annots").unwrap().as_array().unwrap() {
+            let annot = doc.get_dictionary(a.as_reference().unwrap()).unwrap();
+            assert!(annot.has(b"AP") && annot.has(b"Rect"));
+            kinds.push((
+                n,
+                String::from_utf8_lossy(annot.get(b"Subtype").unwrap().as_name().unwrap()).into_owned(),
+            ));
+        }
+    }
+    let names: Vec<&str> = kinds.iter().map(|(_, k)| k.as_str()).collect();
+    assert_eq!(names, ["Highlight", "Underline", "StrikeOut", "Square", "Circle", "Ink", "Text"]);
+    // The highlight sits where it was drawn: shown y 120-150 is PDF y 692-722.
+    let r =
+        run(json!({"op": "annotate", "path": a, "output": p(d.path(), "x.pdf"), "items": [{"page": 1, "kind": "note", "x": 1, "y": 1}]}));
+    assert_eq!(r["error"], "badRequest");
+    let r = run(
+        json!({"op": "annotate", "path": a, "output": p(d.path(), "x.pdf"), "items": [{"page": 9, "kind": "rectangle", "width": 5, "height": 5}]}),
+    );
+    assert_eq!(r["error"], "badPages");
+}
+
+#[test]
+fn redaction_removes_the_text_for_good() {
+    let d = dir();
+    let (a, out, pic) = (p(d.path(), "a.pdf"), p(d.path(), "redacted.pdf"), p(d.path(), "page.png"));
+    form_pdf(&a);
+    // Fill it so the form holds a value worth hiding, and add some text on top.
+    let filled = p(d.path(), "filled.pdf");
+    ok(json!({"op": "fillForm", "path": a, "output": filled, "values": {"name": "Secret Person"}}));
+    let stamped = p(d.path(), "stamped.pdf");
+    ok(json!({"op": "stamp", "path": filled, "output": stamped, "items": [
+        {"page": 1, "x": 72, "y": 300, "width": 300, "height": 20, "text": "Account 12345678"}
+    ]}));
+    assert!(all_stream_text(&stamped).contains("12345678"));
+    image::RgbImage::from_fn(595, 842, |_, y| {
+        if (300..330).contains(&y) {
+            image::Rgb([0, 0, 0])
+        } else {
+            image::Rgb([255, 255, 255])
+        }
+    })
+    .save(&pic)
+    .unwrap();
+    let r = ok(json!({"op": "redact", "path": stamped, "output": out, "pages": [{"page": 1, "image": pic}]}));
+    assert_eq!(r["changed"], 1);
+    let everything = String::from_utf8_lossy(&std::fs::read(&out).unwrap()).into_owned() + &all_stream_text(&out);
+    assert!(!everything.contains("12345678"), "the stamped text is still in the file");
+    assert!(!everything.contains("Secret Person"), "the form value is still in the file");
+    let info = ok(json!({"op": "info", "path": out}));
+    assert_eq!(info["pages"], 1);
+    assert_eq!(info["formFields"], 0);
+    assert_eq!(page_text(&out, None), vec![String::new()]);
+}
