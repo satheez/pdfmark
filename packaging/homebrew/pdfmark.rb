@@ -2,8 +2,8 @@
 # this copy is the template. After each release is published, put the new version and the sha256 from
 # the published Pdfmark-<version>-mac.zip.sha256 here and in the tap.
 cask "pdfmark" do
-  version "0.1.0"
-  sha256 "f8df7c13da048a0a7b8ccf26470c594f4214c4ae42be2f4d7ccdb398a73d316a"
+  version "0.2.0"
+  sha256 "4dd31ebcc6e4b7fb4d808d518ddf8776d3180d36f0c8f1b1c4bbea6ce754d8cd"
 
   url "https://github.com/satheez/pdfmark/releases/download/v#{version}/Pdfmark-#{version}-mac.zip"
   name "Pdfmark"
