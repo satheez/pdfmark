@@ -31,6 +31,9 @@ jobs:
           mkdir -p shots docs/images
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n pdfmark-mac-screenshots -D shots/mac
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n pdfmark-windows-screenshots -D shots/windows
+          for log in shots/mac/screenshots.log shots/windows/screenshots.log; do
+            grep -q "^Done" "$log" || { echo "::error::$log says some pictures are wrong"; cat "$log"; exit 1; }
+          done
           find shots -name '*.png' -exec cp {} docs/images/ \;
           ls -l docs/images
       - name: Commit
