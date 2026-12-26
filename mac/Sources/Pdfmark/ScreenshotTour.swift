@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import PdfmarkKit
 import SwiftUI
 
@@ -13,6 +14,9 @@ enum ScreenshotTour {
     }
 
     private static var log = ""
+    /// A small grey copy of the last picture, to tell when the window still shows the screen before.
+    private static var lastLook: [UInt8]?
+    private static var stale: [String] = []
 
     static func run(into folder: URL) async {
         let fm = FileManager.default
@@ -74,16 +78,33 @@ enum ScreenshotTour {
         model.open([report])
         await capture(window, as: "mac-dark.png", in: folder)
 
-        note("Done", folder)
+        note(stale.isEmpty ? "Done" : "Not done, these show the screen before: \(stale.joined(separator: ", "))", folder)
         model.clearRecents()
         try? fm.removeItem(at: work)
         NSApp.terminate(nil)
     }
 
+    /// Saves a picture of the window once it shows a new screen. A slow machine can take longer than
+    /// the first wait to draw it, and the picture would then be of the screen before.
     private static func capture(_ window: NSWindow, as name: String, in folder: URL) async {
-        try? await Task.sleep(for: .milliseconds(2500))
-        window.displayIfNeeded()
         let file = folder.appendingPathComponent(name)
+        var changed = false
+        for attempt in 0..<8 where !changed {
+            try? await Task.sleep(for: .milliseconds(attempt == 0 ? 2500 : 2000))
+            window.contentView?.needsDisplay = true
+            window.displayIfNeeded()
+            await takePicture(of: window, to: file)
+            let look = smallCopy(of: file)
+            changed = isNew(look)
+            if changed { lastLook = look }
+        }
+        if !changed { stale.append(name) }
+        let waiting = AppModel.shared.pending.filter { !$0.value.isEmpty }.keys.sorted()
+        note((FileManager.default.fileExists(atPath: file.path) ? "Saved \(name)" : "Could not save \(name)")
+            + (waiting.isEmpty ? "" : " (files not taken: \(waiting.joined(separator: ", ")))"), folder)
+    }
+
+    private static func takePicture(of window: NSWindow, to file: URL) async {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         process.arguments = ["-x", "-o", "-l\(window.windowNumber)", file.path]
@@ -91,9 +112,25 @@ enum ScreenshotTour {
             process.terminationHandler = { _ in done.resume() }
             do { try process.run() } catch { process.terminationHandler = nil; done.resume() }
         }
-        let waiting = AppModel.shared.pending.filter { !$0.value.isEmpty }.keys.sorted()
-        note((FileManager.default.fileExists(atPath: file.path) ? "Saved \(name)" : "Could not save \(name)")
-            + (waiting.isEmpty ? "" : " (files not taken: \(waiting.joined(separator: ", ")))"), folder)
+    }
+
+    private static func smallCopy(of file: URL) -> [UInt8]? {
+        let width = 360, height = 180
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let data = context.data else { return nil }
+        return Array(UnsafeRawBufferPointer(start: data, count: width * height))
+    }
+
+    /// Two different screens differ in hundreds of these pixels; a blinking cursor changes only a few.
+    private static func isNew(_ look: [UInt8]?) -> Bool {
+        guard let look else { return false }
+        guard let lastLook else { return true }
+        return zip(look, lastLook).filter { abs(Int($0) - Int($1)) > 16 }.count > 100
     }
 
     private static func note(_ line: String, _ folder: URL) {
